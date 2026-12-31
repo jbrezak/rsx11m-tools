@@ -1,0 +1,47 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: jbrezak <jbrezak@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 10:26:55 -0800
+Subject: [PATCH 2/2] fix: pdp11 targets report no host link dependencies
+
+dependency_format::calculate drives the host linker invocation.  For
+RSX-11M (rustc_codegen_c) rustc never links: the pipeline builds the
+task image from the exported C (rsxcc -> macro11 -> link11).  But
+calculate still demanded rlib artifacts for every dependency of a bin
+crate (Executable -> Linkage::Static when !prefer_dynamic), so a
+#![no_std] bin with --extern core=libcore.rmeta died with
+RlibRequired - the C backend never produces rlibs.
+
+Return empty DependencyLists per crate type for target arch pdp11.
+Codegen consumers only read this for allocator-shim decisions and the
+(skipped) host link.
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>
+---
+ compiler/rustc_metadata/src/dependency_format.rs | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
+
+diff --git a/compiler/rustc_metadata/src/dependency_format.rs b/compiler/rustc_metadata/src/dependency_format.rs
+index 7b8e8cb42e5..7802bcf8c86 100644
+--- a/compiler/rustc_metadata/src/dependency_format.rs
++++ b/compiler/rustc_metadata/src/dependency_format.rs
+@@ -73,6 +73,20 @@
+ };
+ 
+ pub(crate) fn calculate(tcx: TyCtxt<'_>) -> Dependencies {
++    // RSX-11M/PDP-11 (rustc_codegen_c): rustc never links these targets.
++    // The rsx11m-tools pipeline (rsxcc -> macro11 -> link11/TKB) builds
++    // the task image from the exported C, so the host linkage machinery
++    // has no meaning here - and it demands rlib artifacts the C backend
++    // never produces (RlibRequired for every dependency of a bin crate).
++    // Report no link-time dependencies; codegen consumers only read this
++    // for allocator-shim decisions and the (skipped) host link.
++    if tcx.sess.target.arch.desc() == "pdp11" {
++        return tcx
++            .crate_types()
++            .iter()
++            .map(|&ty| (ty, IndexVec::new()))
++            .collect();
++    }
+     tcx.crate_types()
+         .iter()
+         .map(|&ty| {

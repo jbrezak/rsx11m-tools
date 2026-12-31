@@ -1,0 +1,135 @@
+	.TITLE	RSXAST
+	.IDENT	/V1.0/
+;
+; Resident AST support (design: doc/RSXTL-design.md, section 6).  Everything here is task mode or AST
+; mode code that an AST can reach, so link this module (and ast.cpp's) in the root segment, never in an overlay.
+;
+; The C side is the GCC ABI (arguments from 2(SP), the caller pops them, the result is in R0, R2-R5 are preserved):
+;   int  rsx_ds(void)                                   DSAR$S: disable AST recognition; the DSW (1: it was enabled, so now it is
+;                                                       disabled; anything else, e.g. IE.ITS: it already was, change nothing)
+;   int  rsx_en(void)                                   ENAR$S: enable AST recognition; the DSW
+;   int  rsx_qa(fn, lun, efn, iosb, ast, prm)           QIO$S with an AST routine; PRM points at six parameter words; the DSW
+;   int  rsx_ma(efn, ticks, ast)                        MRKT$S in ticks with an AST routine; the DSW
+;   int  rsx_wl(group, mask)                            WTLO$S: wait for any flag of MASK in event flag group GROUP (0 = flags 1-16);
+;                                                       the DSW
+;   int  rsx_ra(unsigned *four)                         RDAF$S: all event flags 1-64 into four words
+;   int  rsx_sf(efn)                                    SETF$S: set the flag
+; and the AST entry points the directives are given (their address is `rsx_qa`'s AST argument):
+;   RSX.AQ   a QIO completion AST: the source word is the I/O status block address
+;   RSX.AM   a MARK TIME AST: the source word is the event flag number
+;   RSX.AN   a BQTCP IO.RAS notification AST: the source word is the user parameter (P2 of the QIO); measured on The target 2026-12-28:
+;            the frame is [user parameter, DSW, PC, PS, flag mask], the same shape as a QIO completion with the user parameter
+;            where the status block address would be
+; Both save R0 and R1 (the executive saves no register, and C code is free to use them), call rsx_ai(kind, source word) in
+; ast.cpp, drop the source word and leave with ASTX$S.  R2-R5 are the compiled code's to preserve.
+;
+	.MCALL	DSAR$S,ENAR$S,ASTX$S,QIO$S,MRKT$S
+	.ENABL	LC
+	.GLOBL	RSX.DS,RSX.EN,RSX.QA,RSX.MA,RSX.WL,RSX.RA,RSX.SF,RSX.AQ,RSX.AM,RSX.AN,RSX.AI
+	.PSECT	$CODEI,RO,I,LCL,REL,CON
+
+RSX.DS::
+	DSAR$S
+	MOV	$DSW,R0
+	RTS	PC
+
+RSX.EN::
+	ENAR$S
+	MOV	$DSW,R0
+	RTS	PC
+
+; rsx_qa: fn 2(SP), lun 4, efn 6, iosb 10, ast 12, prm 14
+RSX.QA::
+	MOV	R5,-(SP)
+	MOV	R4,-(SP)
+	MOV	R3,-(SP)
+	MOV	R2,-(SP)
+	MOV	12(SP),R0		; fn
+	MOV	14(SP),R1		; lun
+	MOV	16(SP),R2		; efn
+	MOV	20(SP),R3		; iosb
+	MOV	22(SP),R4		; ast
+	MOV	24(SP),R5		; prm
+	QIO$S	R0,R1,R2,,R3,R4,<(R5),2(R5),4(R5),6(R5),10(R5),12(R5)>
+	MOV	$DSW,R0
+	MOV	(SP)+,R2
+	MOV	(SP)+,R3
+	MOV	(SP)+,R4
+	MOV	(SP)+,R5
+	RTS	PC
+
+; rsx_ma: efn 2(SP), ticks 4, ast 6   (MRKT$S efn,magnitude,unit,ast; unit 1 = clock ticks)
+RSX.MA::
+	MOV	R2,-(SP)
+	MOV	4(SP),R0		; efn
+	MOV	6(SP),R1		; ticks
+	MOV	10(SP),R2		; ast
+	MRKT$S	R0,R1,#1,R2
+	MOV	$DSW,R0
+	MOV	(SP)+,R2
+	RTS	PC
+
+; rsx_wl: group 2(SP), mask 4.  WTLO$S takes its group as a literal, so the DPB is built here: mask, group, then the
+; function word (DIC 43., three words), as the macro does it.
+RSX.WL::
+	MOV	4(SP),-(SP)		; mask
+	MOV	4(SP),-(SP)		; group (2(SP) before the push)
+	MOV	(PC)+,-(SP)
+	.BYTE	43.,3
+	EMT	^O377
+	MOV	$DSW,R0
+	RTS	PC
+
+RSX.RA::
+	MOV	2(SP),-(SP)		; buffer address
+	MOV	(PC)+,-(SP)
+	.BYTE	39.,2
+	EMT	^O377
+	MOV	$DSW,R0
+	RTS	PC
+
+RSX.SF::
+	MOV	2(SP),-(SP)		; efn
+	MOV	(PC)+,-(SP)
+	.BYTE	33.,2
+	EMT	^O377
+	MOV	$DSW,R0
+	RTS	PC
+
+; ---- AST entry points.  On entry: source word, DSW, PC, PS, event flag mask word.
+RSX.AQ::
+	MOV	R1,-(SP)
+	MOV	R0,-(SP)
+	MOV	4(SP),-(SP)		; the source word: second argument
+	MOV	#1,-(SP)		; kind 1: QIO completion
+	JSR	PC,RSX.AI
+	CMP	(SP)+,(SP)+		; the two arguments
+	MOV	(SP)+,R0
+	MOV	(SP)+,R1
+	TST	(SP)+			; the source word
+	ASTX$S
+
+RSX.AM::
+	MOV	R1,-(SP)
+	MOV	R0,-(SP)
+	MOV	4(SP),-(SP)
+	MOV	#2,-(SP)		; kind 2: MARK TIME
+	JSR	PC,RSX.AI
+	CMP	(SP)+,(SP)+
+	MOV	(SP)+,R0
+	MOV	(SP)+,R1
+	TST	(SP)+
+	ASTX$S
+
+RSX.AN::
+	MOV	R1,-(SP)
+	MOV	R0,-(SP)
+	MOV	4(SP),-(SP)
+	MOV	#3,-(SP)		; kind 3: IO.RAS notification
+	JSR	PC,RSX.AI
+	CMP	(SP)+,(SP)+
+	MOV	(SP)+,R0
+	MOV	(SP)+,R1
+	TST	(SP)+
+	ASTX$S
+	.END

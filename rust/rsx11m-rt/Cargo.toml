@@ -1,0 +1,9 @@
+[package]
+name = "rsx11m-rt"
+edition = "2021"
+
+# Metadata only, like every crate in rust/: the build is
+# rust/rsx11m-rt/build.sh calling the pinned rustc directly, and consumers
+# arrive through the driver's --extern bridge until the node grows Cargo
+# dep manifests (R7).  The hyphenated package name maps to the crate name
+# rsx11m_rt (the --extern spelling).

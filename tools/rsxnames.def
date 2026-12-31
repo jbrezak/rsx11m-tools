@@ -1,0 +1,25 @@
+# rsxnames.def - compiler-introduced external names -> object names
+# (<= 6 chars, A-Z0-9$.).  One "gccname objectname" pair per line.
+__udivhi3 G$UDV
+__divhi3  G$DIV
+__umodhi3 G$UMD
+__modhi3  G$MOD
+__mulhi3  G$MUL
+__udivsi3 G$UDL
+__divsi3  G$DVL
+__umodsi3 G$UML
+__modsi3  G$MDL
+__cxa_pure_virtual G$CXP
+__mulsi3  G$MLL
+_Unwind_SjLj_Register G$URG
+_Unwind_SjLj_Unregister G$UUR
+_Unwind_SjLj_Resume G$URS
+__gxx_personality_sj0 G$PSJ
+__cxa_allocate_exception G$CAE
+__cxa_free_exception G$CFE
+__cxa_throw G$CTH
+__cxa_begin_catch G$CBC
+__cxa_end_catch G$CEC
+__cxa_rethrow G$CRT
+__cxa_call_unexpected G$CCU
+__cxa_call_terminate G$CCT

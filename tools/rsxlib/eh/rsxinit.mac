@@ -1,0 +1,12 @@
+	.TITLE	RSXINIT
+	.IDENT	/V1.0/
+; rsx_si(): make RSX.VT the task's SST vector table (SVTK$).  Returns the directive status: 1 is success.
+; (rsx_fatal is in rsxfatal.mac: a task that only throws and catches must not pull the SST vector table and the dispatcher through this module.)
+	.MCALL	SVTK$S
+	.GLOBL	RSX.SI,RSX.VT
+	.PSECT	$CODEI,RO,I,LCL,REL,CON
+RSX.SI:	SVTK$S	#RSX.VT,#8.
+	MOV	$DSW,R0
+	RTS	PC
+
+	.END

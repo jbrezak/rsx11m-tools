@@ -1,0 +1,64 @@
+	.TITLE	RSXBQ
+	.IDENT	/V1.0/
+;
+; BQTLIB's dynamic memory for C++ (see rsxdm.mac for the SYSLIB route; never link both in one task).  Link LB:[1,1]BQTLIB/LB.
+; GCC ABI (arguments from 2(SP), the caller pops them, the result is in R0, R2-R5 preserved):
+;   void     rsx_bi(void)                   MEMINI
+;   void *   rsx_ba(unsigned bytes)         ALLOC (0 when it fails)
+;   void     rsx_bf(void *p)                FREE
+;   unsigned rsx_bu(void)                   MEMUSE: bytes in use
+;
+	.ENABL	LC
+	.GLOBL	RSX.BI,RSX.BA,RSX.BF,RSX.BU
+	.PSECT	$CODEI,RO,I,LCL,REL,CON
+
+RSX.BI::
+	MOV	R1,-(SP)
+	MOV	R2,-(SP)
+	MOV	R3,-(SP)
+	MOV	R4,-(SP)
+	MOV	R5,-(SP)
+	CALL	MEMINI
+	MOV	(SP)+,R5
+	MOV	(SP)+,R4
+	MOV	(SP)+,R3
+	MOV	(SP)+,R2
+	MOV	(SP)+,R1
+	RTS	PC
+
+RSX.BA::
+	MOV	R1,-(SP)
+	MOV	R2,-(SP)
+	MOV	R3,-(SP)
+	MOV	R4,-(SP)
+	MOV	R5,-(SP)
+	MOV	14(SP),R0
+	CALL	ALLOC
+	BCC	10$
+	CLR	R0
+10$:	MOV	(SP)+,R5
+	MOV	(SP)+,R4
+	MOV	(SP)+,R3
+	MOV	(SP)+,R2
+	MOV	(SP)+,R1
+	RTS	PC
+
+RSX.BF::
+	MOV	R1,-(SP)
+	MOV	R2,-(SP)
+	MOV	R3,-(SP)
+	MOV	R4,-(SP)
+	MOV	R5,-(SP)
+	MOV	14(SP),R0
+	CALL	FREE
+	MOV	(SP)+,R5
+	MOV	(SP)+,R4
+	MOV	(SP)+,R3
+	MOV	(SP)+,R2
+	MOV	(SP)+,R1
+	RTS	PC
+
+RSX.BU::
+	MOV	MEMUSE,R0
+	RTS	PC
+	.END

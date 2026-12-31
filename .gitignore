@@ -1,0 +1,46 @@
+# Harvested from the target / local build products
+/mlb/
+/olb/
+/bin/
+/gcc/*
+!/gcc/README.md
+/dist/
+/build/
+/world/
+__pycache__/
+*.pyc
+
+# Rust PoC build products (rustc C export, rsxcc objects, task images)
+rust/*/build/
+
+# tools/system: only the metadata is in git (COPYRIGHT.md); the files come from tools/systemlibs.py --update or --fetch
+/tools/system/olb/
+/tools/system/mlb/
+/tools/system/include/
+/tools/system/sources/
+
+# Copies of the target's own files that the tests read: never in git
+/link11/fixtures/rsx11m/dnsupd/bqtlib.olb
+/link11/fixtures/rsx11m/dnsupd/iplib.olb
+/link11/fixtures/rsx11m/dnsupd/syslib.olb
+/link11/fixtures/rsx11m/rsxterm/exelib.olb
+/link11/fixtures/rsx11m/rsxterm/fcsfsl.stb
+/link11/fixtures/rsx11m/rsxterm/rsxvec.stb
+/link11/fixtures/rsx11m/testmd5/bqtlib.olb
+/link11/fixtures/rsx11m/tstrms/dapres.stb
+/link11/fixtures/rsx11m/tstrms/dapres.tsk
+/link11/fixtures/rsx11m/tstrms/odt.obj
+/link11/fixtures/rsx11m/tstrms/rmsdap.olb
+/link11/fixtures/rsx11m/tstrms/rmslib.olb
+/link11/fixtures/rsx11m/tstrms/rmsres.stb
+/link11/fixtures/rsx11m/tstrms/rmsres.tsk
+/link11/fixtures/rsx11m/tstrms/vmlib.olb
+/tests/fixtures/libapr/fcsfsl.stb
+/tests/fixtures/rsx11m.stb
+/link11/fixtures/rsx11m/dnsupd/odtid.obj
+/link11/fixtures/rsx11m/testmd5/odt.obj
+/tests/fixtures/dirmaps/dir11m.map
+/tests/fixtures/dirmaps/dr211m.map
+/tests/fixtures/dirmaps/dr311m.map
+/tests/fixtures/dirmaps/dr411m.map
+/tests/fixtures/rsx11m.map

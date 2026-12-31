@@ -1,0 +1,31 @@
+        .TITLE  HELLO
+        .IDENT  /X01/
+;
+; The smallest RSX-11M task: one QIO write to TI: and EXIT.  Self-contained (the directive parameter blocks are
+; written out, no system macro library), so the toolchain's own CI can build it with nothing but this release.
+;
+LUN     =       1
+EFN     =       1
+
+START:  MOV     #QIO,-(SP)              ; QIOW$ LUN,IO.WLB
+        EMT     377
+        MOV     #EXIT,-(SP)             ; EXIT$
+        EMT     377
+        HALT
+
+QIO:    .BYTE   3,12.                   ; QIO$ (directive 3), twelve words
+        .WORD   400                     ; IO.WLB
+        .WORD   LUN
+        .BYTE   EFN,0
+        .WORD   IOSB
+        .WORD   0                       ; no AST
+        .WORD   MSG
+        .WORD   MSGLEN
+        .WORD   40                      ; VFC: single space
+        .WORD   0,0,0
+EXIT:   .BYTE   51.,1                   ; EXIT$
+IOSB:   .BLKW   2
+MSG:    .ASCII  /HELLO FROM THE TOOLCHAIN RELEASE/
+MSGLEN  =       .-MSG
+        .EVEN
+        .END    START

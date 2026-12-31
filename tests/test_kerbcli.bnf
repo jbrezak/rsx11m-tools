@@ -1,0 +1,61 @@
+; Kerberos CLI command grammar for KRB/KEB tools
+; Based on an existing hand-written TPARS grammar for a Kerberos CLI
+
+<command_line>       ::= <command> <whitespace> <action_phrase>
+
+<command>            ::= "KRB" | "KEB"
+
+<action_phrase>      ::= <list_action> | <init_action>
+
+; --- LIST Command Syntax ---
+<list_action>        ::= "LIST" | "LIST/VERBOSE"
+
+; --- INIT Command Syntax ---
+<init_action>        ::= "INIT" <init_arguments>
+
+<init_arguments>     ::= <whitespace> <user> <switch_list>
+                       | <whitespace> <user>
+                       | <switch_list>
+                       | <empty>
+
+<switch_list>        ::= <switch_element>
+                       | <switch_element> <switch_list>
+
+<switch_element>     ::= <whitespace> <switch>
+
+<switch>             ::= "/FORWARDABLE"
+                       | "/PROXIABLE"
+                       | "/RENEWABLE"
+                       | "/RENEWABLE=" <duration>
+                       | "/POSTDATE=" <timestamp>
+
+; --- Core Tokens & Primitive Types ---
+<user>               ::= <identifier>
+
+<duration>           ::= <digit_sequence> <duration_unit>
+
+<duration_unit>      ::= "D" | "H" | "M" | "S"
+
+<timestamp>          ::= <date> "@" <time>
+
+<date>               ::= <digit_sequence> "/" <digit_sequence> "/" <digit_sequence>
+
+<time>               ::= <digit_sequence> ":" <digit_sequence>
+
+<identifier>         ::= <letter> | <letter> <alphanumeric_sequence>
+
+<alphanumeric_sequence> ::= <alphanumeric> | <alphanumeric> <alphanumeric_sequence>
+
+<alphanumeric>       ::= <letter> | <digit>
+
+<letter>             ::= "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I" | "J"
+                       | "K" | "L" | "M" | "N" | "O" | "P" | "Q" | "R" | "S" | "T"
+                       | "U" | "V" | "W" | "X" | "Y" | "Z"
+
+<digit_sequence>     ::= <digit> | <digit> <digit_sequence>
+
+<digit>              ::= "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9"
+
+<whitespace>         ::= " " | " " <whitespace>
+
+<empty>              ::= ""

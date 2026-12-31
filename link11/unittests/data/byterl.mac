@@ -1,0 +1,8 @@
+	.title	byterl
+	.globl	VAL,BIG
+	.asect
+	.=1000
+START:	.byte	VAL,1
+	.byte	BIG
+	.byte	2,3
+	.end	START

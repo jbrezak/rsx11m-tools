@@ -1,0 +1,26 @@
+	.TITLE	SMBFORMS
+; Forms that real MACRO-11 accepts and that an SMB server uses.
+	.MACRO	CERR	IOSB,ERR,?E1,?E2
+	BCC	E1
+	JMP	ERR
+E1:	TSTB	IOSB
+	BPL	E2
+	JMP	ERR
+E2:
+	.ENDM
+	.MACRO	LQ	EXP,?L1
+	BCC	L1
+	JMP	80$		; the caller's local, not one of ours
+L1:	MOV	#EXP,R0
+	.ENDM
+	.PSECT	DATA,RW,D,CON
+	.PSECT	CODE,RO,I,CON
+S:	CERR	@R5,71$		; 71$ is the caller's
+	LQ	1
+71$:	BR	5A$		; 5A$ is a name, not a local, and opens no block
+	NOP
+5A$:	BNE	6$
+6$:	MOV	#^R ABC,R2	; three characters of RAD50, the rest passed over
+80$:	RETURN
+	.PAGE
+	.END	S

@@ -1,0 +1,157 @@
+	.TITLE	ASTEMU
+	.ENABL	LC
+;
+; Just enough executive for the bare simh machine to run the resident AST code (tools/rsxlib/ast/rsxast.mac): EMT 377 directives
+; with their DPB on the stack (the $S macros), and AST delivery in the frame the manual describes (source word, DSW, PC, PS,
+; event flag mask word on top of the interrupted stack).  Directives record their DPB in EMU.DP and answer DSW = 1, except DSAR$
+; (1 when recognition was on, -8 when it was already off: the real value of the second case is a QIOPRB/ASTPRB1 question) and
+; ASTX$, which does what the manual says: DSW back, then PC and PS.
+;
+	.GLOBL	$DSW,EMU.ON,EMU.DP,EMU.RF,EMU.SF,EMU.N,AST.DQ,AST.DM,AST.RG,AST.RM
+	.ASECT
+	.=30
+	.WORD	V.EMT,340
+	.PSECT	$CODEI,RO,I,LCL,REL,CON
+V.EMT:	MOV	R0,-(SP)		; [R1][R0][PC][PS][DPB0 ...]
+	MOV	R1,-(SP)
+	INC	EMU.N
+	MOV	10(SP),R1		; DPB word 0: DIC low byte, size in words high byte
+	CMPB	R1,#115.
+	BEQ	ASTXX
+	MOV	R1,R0
+	SWAB	R0
+	BIC	#177400,R0		; size
+	MOV	R0,R1
+	ASL	R1
+	ADD	#4,R1
+	MOV	R1,SZ			; bytes to remove on return: PC, PS and the DPB
+	MOV	#EMU.DP,R1
+	MOV	SP,PTR
+	ADD	#10,PTR			; -> DPB0
+10$:	MOV	@PTR,(R1)+		; copy the DPB (R0 words)
+	ADD	#2,PTR
+	DEC	R0
+	BNE	10$
+	MOV	#1,$DSW
+	MOVB	EMU.DP,R1
+	BIC	#177400,R1
+	CMP	R1,#99.			; DSAR$
+	BNE	20$
+	TST	EMU.ON
+	BEQ	15$
+	CLR	EMU.ON
+	BR	90$
+15$:	MOV	#-8.,$DSW		; already disabled
+	BR	90$
+20$:	CMP	R1,#101.		; ENAR$
+	BNE	30$
+	MOV	#1,EMU.ON
+	BR	90$
+30$:	CMP	R1,#39.			; RDAF$: four words to the buffer
+	BNE	40$
+	MOV	EMU.DP+2,R0
+	MOV	EMU.RF,(R0)+
+	MOV	EMU.RF+2,(R0)+
+	MOV	EMU.RF+4,(R0)+
+	MOV	EMU.RF+6,(R0)+
+	BR	90$
+40$:	CMP	R1,#33.			; SETF$
+	BNE	90$
+	MOV	EMU.DP+2,EMU.SF
+90$:	MOV	(SP)+,R1
+	MOV	(SP)+,R0
+	MOV	(SP),RETPC
+	ADD	SZ,SP
+	JMP	@RETPC
+
+; ASTX$: [R1][R0][PC][PS][DPB0][DSW][PC0][PS0][mask]
+ASTXX:	MOV	(SP)+,R1
+	MOV	(SP)+,R0
+	ADD	#6,SP			; PC, PS, DPB0
+	MOV	(SP)+,$DSW
+	RTI				; PC0, PS0; the mask word stays for the caller of the delivery
+
+; AST.DQ(param): a QIO completion AST for PARAM (the I/O status block address).  AST.DM(efn): a MARK TIME AST.  C calling convention.
+	.MACRO	DELIVER	ENTRY,LAB
+	CLR	-(SP)			; mask word
+	CLR	-(SP)			; PS
+	MOV	#LAB,-(SP)		; PC to come back to
+	MOV	$DSW,-(SP)		; DSW
+	MOV	12(SP),-(SP)		; source word: the argument (2(SP) before the four pushes)
+	JMP	ENTRY
+LAB:	TST	(SP)+			; the mask word
+	RTS	PC
+	.ENDM
+AST.DQ::	DELIVER	RSX.AQ,AFTQ
+AST.DM::	DELIVER	RSX.AM,AFTM
+
+; AST.RG(param): AST.DQ with a value in every register; returns 0 or the number of the register that changed (7: SP)
+AST.RG::	MOV	#1,RGK			; QIO
+	BR	RG
+AST.RM::	MOV	#2,RGK			; MARK
+RG:	MOV	R5,-(SP)
+	MOV	R4,-(SP)
+	MOV	R3,-(SP)
+	MOV	R2,-(SP)
+	MOV	12(SP),-(SP)		; the argument
+	MOV	SP,SAVSP
+	MOV	#111,R0
+	MOV	#222,R1
+	MOV	#333,R2
+	MOV	#444,R3
+	MOV	#555,R4
+	MOV	#666,R5
+	CMP	RGK,#1
+	BNE	10$
+	JSR	PC,AST.DQ
+	BR	20$
+10$:	JSR	PC,AST.DM
+20$:	CMP	SP,SAVSP
+	BEQ	21$
+	MOV	#7,R0
+	BR	30$
+21$:	CMP	R5,#666
+	BNE	25$
+	CMP	R4,#555
+	BNE	24$
+	CMP	R3,#444
+	BNE	23$
+	CMP	R2,#333
+	BNE	22$
+	CMP	R1,#222
+	BNE	26$
+	CMP	R0,#111
+	BNE	27$
+	CLR	R0
+	BR	30$
+22$:	MOV	#3,R0
+	BR	30$
+23$:	MOV	#4,R0
+	BR	30$
+24$:	MOV	#5,R0
+	BR	30$
+25$:	MOV	#6,R0
+	BR	30$
+26$:	MOV	#2,R0
+	BR	30$
+27$:	MOV	#1,R0
+30$:	TST	(SP)+
+	MOV	(SP)+,R2
+	MOV	(SP)+,R3
+	MOV	(SP)+,R4
+	MOV	(SP)+,R5
+	RTS	PC
+
+	.PSECT	$IDATA,RW,D,LCL,REL,CON
+$DSW::	.WORD	0
+EMU.ON::	.WORD	1			; AST recognition enabled
+EMU.N::	.WORD	0			; directives seen
+EMU.DP::	.BLKW	16.			; the last DPB
+EMU.RF::	.WORD	0,0,0,0			; what RDAF$ returns
+EMU.SF::	.WORD	0
+SZ:	.WORD	0
+PTR:	.WORD	0
+RETPC:	.WORD	0
+SAVSP:	.WORD	0
+RGK:	.WORD	0
+	.END

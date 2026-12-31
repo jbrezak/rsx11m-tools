@@ -1,0 +1,27 @@
+--- a/gcc/config/pdp11/pdp11.md	2026-12-24 13:39:50
++++ b/gcc/config/pdp11/pdp11.md	2026-12-24 13:39:50
+@@ -2073,12 +2073,14 @@
+   [(set_attr "length" "2,4")
+    (set_attr "base_cost" "20")])
+ 
++;; DISABLED (rsx11m-tools): the widening multiply is allocated wrongly when GCC expands a 32 bit multiply
++;; inline (it multiplies the high word instead of the low one); 32 bit multiplies call __mulsi3 instead.
+ ;; 32 bit result from 16 bit operands
+ (define_insn_and_split "mulhisi3"
+   [(set (match_operand:SI 0 "register_operand" "=r,r")
+ 	(mult:SI (sign_extend:SI (match_operand:HI 1 "register_operand" "%0,0"))
+ 	         (sign_extend:SI (match_operand:HI 2 "general_operand" "rR,Qi"))))]
+-  "TARGET_40_PLUS"
++  "TARGET_40_PLUS && 0"
+   "#"
+   "&& reload_completed"
+   [(parallel [(set (match_dup 0)
+@@ -2093,7 +2095,7 @@
+ 	(mult:SI (sign_extend:SI (match_operand:HI 1 "register_operand" "%0,0"))
+ 	      (sign_extend:SI (match_operand:HI 2 "general_operand" "rR,Qi"))))
+    (clobber (reg:CC CC_REGNUM))]
+-  "TARGET_40_PLUS && reload_completed"
++  "TARGET_40_PLUS && 0 && reload_completed"
+   "mul\t%2,%0"
+   [(set_attr "length" "2,4")
+    (set_attr "base_cost" "20")])

@@ -1,0 +1,24 @@
+/* Attribute configuration file of srvsvc.idl (tools/idl2ndr.py reads it next to the IDL; doc/idl2ndr.md 3).
+ * The IDL is Microsoft's MS-SRVS text; what is local to this server is here.  Pinned so that adding an operation or a
+ * structure to the IDL never renames what the applications are written against; anything not named is allocated by
+ * the Namer of tools/idl2ndr.py (deterministic, order independent, uniqueness checked).
+ */
+[explicit_handle] interface srvsvc
+{
+    /* stems of the files and symbols (<stem>c.mac <stem>s.mac <stem>.inc, <stem>SQ/SR/SD/SE/SH, <stem>00 ...);
+       rsx_serve: the server has a handler (<stem>SH), so the operation table of srvsvcs.mac lists these only;
+       rsx_overlay: the decoder, encoder and handler of the operation are in that overlay segment of the server
+       (src/smbd/smsres.odl), reached through trampolines of srvsvcs.mac; the handler of NetrShareEnum (NSESH)
+       is a root routine of the daemon, so its row points at a trampoline that calls it */
+    [rsx_stem(NSE), rsx_serve, rsx_overlay(OPE)] NetrShareEnum();
+    [rsx_stem(NSG), rsx_serve, rsx_overlay(OPG)] NetrShareGetInfo();
+
+    /* prefixes of the structure field offset symbols: <prefix>NM, <prefix>SZ ... */
+    typedef [rsx_prefix(SENM)] SHARE_ENUM_STRUCT;
+    typedef [rsx_prefix(SHI0)] SHARE_INFO_0;
+    typedef [rsx_prefix(SHI1)] SHARE_INFO_1;
+    typedef [rsx_prefix(SHI2)] SHARE_INFO_2;
+    typedef [rsx_prefix(SHC0)] SHARE_INFO_0_CONTAINER;
+    typedef [rsx_prefix(SHC1)] SHARE_INFO_1_CONTAINER;
+    typedef [rsx_prefix(SHC2)] SHARE_INFO_2_CONTAINER;
+}

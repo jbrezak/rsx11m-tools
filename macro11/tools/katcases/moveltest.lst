@@ -1,0 +1,317 @@
+.MAIN.	MACRO V05.05  Thursday 17-DEC-26 19:40  Page 1
+
+
+      1					; Minimal case behind the TSTAESALL/TSTCMAC/TSTSMBKD/TSTCC20/TSTMSDS drift.
+      2					;
+      3					; Self-contained: the four BQTMAC macros it needs are inlined below, so
+      4					; there is no .MCALL and no macro library to point at.  .NTYPE is a DEC
+      5					; built-in, not a library macro -- BQTMAC calls it without defining it.
+      6					;
+      7					; macro11 says MOVL R0,DST = 10 words, MOVL SRC,DST = 11, SUBL SRC,DST = 13.
+      8					; DEC's listings imply 9, 11 and 13 for the same three.  Only the register
+      9					; source disagrees, and it is the one whose .OP21 emits "MOV 2+R0,2+DST".
+     10					; Please report the word count of each of the three.
+     11
+     12						.MACRO	.OP21	OP,SRC,DST,OP2
+     13						.NTYPE	$S,SRC
+     14						.NTYPE	$D,DST
+     15						; Work on low word.
+     16						.IF EQ <$S/10>-1
+     17						  .IF EQ <$D/10>-1
+     18						    OP  2 SRC,2 DST
+     19						  .IFF
+     20						    .IF EQ $D-37
+     21						      OP 2 SRC,DST+2
+     22						    .IFF
+     23						      OP 2 SRC,2+DST
+     24						    .ENDC
+     25						  .ENDC
+     26						.IFF
+     27						  .IF EQ $S-37
+     28						    .IF EQ <$D/10>-1
+     29						      OP SRC+2,2 DST
+     30						    .IFF
+     31						      .IF EQ $D-37
+     32						        OP SRC+2,DST+2
+     33						      .IFF
+     34						        OP SRC+2,2+DST
+     35						      .ENDC
+     36						    .ENDC
+     37						  .IFF
+     38						    .IF EQ <$D/10>-1
+     39						      OP 2+SRC,2 DST
+     40						    .IFF
+     41						      .IF EQ $D-37
+     42						        OP 2+SRC,DST+2
+     43						      .IFF
+     44						        OP 2+SRC,2+DST
+     45						      .ENDC
+     46						    .ENDC
+     47						  .ENDC
+     48						.ENDC
+     49						; Carry over to high word, if we have an OP.
+     50						.IF NB OP2
+     51						OP2 DST
+     52						.ENDC
+     53						; Do high word.
+     54						OP SRC,DST
+     55						.ENDM .OP21
+     56						.MACRO	.OP22	DST,?SKP
+     57						.NTYPE	$D,DST
+.MAIN.	MACRO V05.05  Thursday 17-DEC-26 19:40  Page 1-1
+
+
+     58						BNE	SKP		; If high is non-zero, we are done.
+     59						.IF EQ  <$D/10>-1
+     60						  TST	2 DST
+     61						.IFF
+     62						  .IF EQ	$D-37
+     63						    TST	DST+2
+     64						  .IFF
+     65						    TST	2+DST
+     66						  .ENDC
+     67						.ENDC
+     68						CLN			; If we get here, we are not negative.
+     69					SKP:
+     70						243			; CL[VC]
+     71						.ENDM	.OP22
+     72						.MACRO	MOVL	SRC,DST,FLG	; N flags ok.
+     73						.MCALL	.OP21
+     74						.OP21	MOV,SRC,DST
+     75						.IF B FLG
+     76						.MCALL	.OP22			; If FLG, Z is also ok.
+     77						.OP22	DST
+     78						.ENDC
+     79						.ENDM	MOVL
+     80						.MACRO	SUBL	SRC,DST,FLG		; N flags ok.
+     81						.MCALL	.OP21
+     82						.OP21	SUB,SRC,DST,SBC
+     83						.IF B	FLG				; If B FLG, then Z is ok.
+     84						.MCALL	.OP22
+     85						.OP22	DST
+     86						.ENDC
+     87						.ENDM	SUBL
+     88
+     89	000000					.PSECT	CODE,I,RW
+     90	000000				DST:	.BLKW	2
+     91	000004				SRC:	.BLKW	2
+     92	000010					MOVL	R0,DST
+						.MCALL	.OP21
+	000010					.OP21	MOV,R0,DST
+		000000 				.NTYPE	$S,R0
+		000067 				.NTYPE	$D,DST
+						; Work on low word.
+						.IF EQ <$S/10>-1
+						  .IF EQ <$D/10>-1
+						    MOV  2 R0,2 DST
+						  .IFF
+						    .IF EQ $D-37
+						      MOV 2 R0,DST+2
+						    .IFF
+						      MOV 2 R0,2+DST
+						    .ENDC
+						  .ENDC
+						.IFF
+						  .IF EQ $S-37
+						    .IF EQ <$D/10>-1
+						      MOV R0+2,2 DST
+						    .IFF
+						      .IF EQ $D-37
+						        MOV R0+2,DST+2
+.MAIN.	MACRO V05.05  Thursday 17-DEC-26 19:40  Page 1-2
+
+
+						      .IFF
+						        MOV R0+2,2+DST
+						      .ENDC
+						    .ENDC
+						  .IFF
+						    .IF EQ <$D/10>-1
+						      MOV 2+R0,2 DST
+						    .IFF
+						      .IF EQ $D-37
+						        MOV 2+R0,DST+2
+						      .IFF
+	000010	010267 	177766 			        MOV 2+R0,2+DST
+						      .ENDC
+						    .ENDC
+						  .ENDC
+						.ENDC
+						; Carry over to high word, if we have an OP.
+						.IF NB
+						 DST
+						.ENDC
+						; Do high word.
+	000014	010067 	177760 			MOV R0,DST
+						.IF B
+						.MCALL	.OP22			; If , Z is also ok.
+	000020					.OP22	DST
+		000067 				.NTYPE	$D,DST
+	000020	001003 				BNE	30000$		; If high is non-zero, we are done.
+						.IF EQ  <$D/10>-1
+						  TST	2 DST
+						.IFF
+						  .IF EQ	$D-37
+						    TST	DST+2
+						  .IFF
+	000022	005767 	177754 			    TST	2+DST
+						  .ENDC
+						.ENDC
+	000026	000250 				CLN			; If we get here, we are not negative.
+	000030				30000$:
+	000030	000243 				243			; CL[VC]
+						.ENDC
+     93	000032					MOVL	SRC,DST
+						.MCALL	.OP21
+	000032					.OP21	MOV,SRC,DST
+		000067 				.NTYPE	$S,SRC
+		000067 				.NTYPE	$D,DST
+						; Work on low word.
+						.IF EQ <$S/10>-1
+						  .IF EQ <$D/10>-1
+						    MOV  2 SRC,2 DST
+						  .IFF
+						    .IF EQ $D-37
+						      MOV 2 SRC,DST+2
+						    .IFF
+						      MOV 2 SRC,2+DST
+						    .ENDC
+						  .ENDC
+						.IFF
+.MAIN.	MACRO V05.05  Thursday 17-DEC-26 19:40  Page 1-3
+
+
+						  .IF EQ $S-37
+						    .IF EQ <$D/10>-1
+						      MOV SRC+2,2 DST
+						    .IFF
+						      .IF EQ $D-37
+						        MOV SRC+2,DST+2
+						      .IFF
+						        MOV SRC+2,2+DST
+						      .ENDC
+						    .ENDC
+						  .IFF
+						    .IF EQ <$D/10>-1
+						      MOV 2+SRC,2 DST
+						    .IFF
+						      .IF EQ $D-37
+						        MOV 2+SRC,DST+2
+						      .IFF
+	000032	016767 	177750 	177742 		        MOV 2+SRC,2+DST
+						      .ENDC
+						    .ENDC
+						  .ENDC
+						.ENDC
+						; Carry over to high word, if we have an OP.
+						.IF NB
+						 DST
+						.ENDC
+						; Do high word.
+	000040	016767 	177740 	177732 		MOV SRC,DST
+						.IF B
+						.MCALL	.OP22			; If , Z is also ok.
+	000046					.OP22	DST
+		000067 				.NTYPE	$D,DST
+	000046	001003 				BNE	30001$		; If high is non-zero, we are done.
+						.IF EQ  <$D/10>-1
+						  TST	2 DST
+						.IFF
+						  .IF EQ	$D-37
+						    TST	DST+2
+						  .IFF
+	000050	005767 	177726 			    TST	2+DST
+						  .ENDC
+						.ENDC
+	000054	000250 				CLN			; If we get here, we are not negative.
+	000056				30001$:
+	000056	000243 				243			; CL[VC]
+						.ENDC
+     94	000060					SUBL	SRC,DST
+						.MCALL	.OP21
+	000060					.OP21	SUB,SRC,DST,SBC
+		000067 				.NTYPE	$S,SRC
+		000067 				.NTYPE	$D,DST
+						; Work on low word.
+						.IF EQ <$S/10>-1
+						  .IF EQ <$D/10>-1
+						    SUB  2 SRC,2 DST
+						  .IFF
+						    .IF EQ $D-37
+.MAIN.	MACRO V05.05  Thursday 17-DEC-26 19:40  Page 1-4
+
+
+						      SUB 2 SRC,DST+2
+						    .IFF
+						      SUB 2 SRC,2+DST
+						    .ENDC
+						  .ENDC
+						.IFF
+						  .IF EQ $S-37
+						    .IF EQ <$D/10>-1
+						      SUB SRC+2,2 DST
+						    .IFF
+						      .IF EQ $D-37
+						        SUB SRC+2,DST+2
+						      .IFF
+						        SUB SRC+2,2+DST
+						      .ENDC
+						    .ENDC
+						  .IFF
+						    .IF EQ <$D/10>-1
+						      SUB 2+SRC,2 DST
+						    .IFF
+						      .IF EQ $D-37
+						        SUB 2+SRC,DST+2
+						      .IFF
+	000060	166767 	177722 	177714 		        SUB 2+SRC,2+DST
+						      .ENDC
+						    .ENDC
+						  .ENDC
+						.ENDC
+						; Carry over to high word, if we have an OP.
+						.IF NB SBC
+	000066	005667 	177706 			SBC DST
+						.ENDC
+						; Do high word.
+	000072	166767 	177706 	177700 		SUB SRC,DST
+						.IF B					; If B , then Z is ok.
+						.MCALL	.OP22
+	000100					.OP22	DST
+		000067 				.NTYPE	$D,DST
+	000100	001003 				BNE	30002$		; If high is non-zero, we are done.
+						.IF EQ  <$D/10>-1
+						  TST	2 DST
+						.IFF
+						  .IF EQ	$D-37
+						    TST	DST+2
+						  .IFF
+	000102	005767 	177674 			    TST	2+DST
+						  .ENDC
+						.ENDC
+	000106	000250 				CLN			; If we get here, we are not negative.
+	000110				30002$:
+	000110	000243 				243			; CL[VC]
+						.ENDC
+     95		000001 				.END
+.MAIN.	MACRO V05.05  Thursday 17-DEC-26 19:40  Page 1-5
+Symbol table
+
+DST     000000R     002	SRC     000004R     002	$D    = 000067   	$S    = 000067
+
+. ABS.	000000    000	(RW,I,GBL,ABS,OVR)
+      	000000    001	(RW,I,LCL,REL,CON)
+CODE  	000112    002	(RW,I,LCL,REL,CON)
+Errors detected:  0
+
+*** Assembler statistics
+
+
+Work  file  reads: 0
+Work  file writes: 0
+Size of work file: 8742 Words  ( 35 Pages)
+Size of core pool: 9524 Words  ( 36 Pages)
+Operating  system: RSX-11M/M-PLUS
+
+Elapsed time: 00:00:00.26707
+,MOVELTEST/LI:ME=MOVLTEST

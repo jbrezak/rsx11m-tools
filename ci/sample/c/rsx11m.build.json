@@ -1,0 +1,11 @@
+{
+  "targets": [
+    {
+      "name": "hellc",
+      "output": "HELLC",
+      "remoteRoot": "SY:[GHSAMPL]",
+      "sources": ["hello.c"],
+      "tkb": { "task": "HELLC", "units": 8, "asg": ["TI:1"], "options": ["STACK=256"] }
+    }
+  ]
+}

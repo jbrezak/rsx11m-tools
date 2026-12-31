@@ -1,0 +1,329 @@
+{
+  "_comment": "GCC-callable adapters for DEC C library routines (CEISRSX stdio and the BQT IPC library). name = adapter symbol (<=6 chars), routine = DEC entry (CCC's own names, taken from CCC/MACRO output), words = argument words copied (variadic routines copy 8; extra words are ignored by the callee). Declared by hand in rsxlib/dec/include.",
+  "adapters": [
+    {
+      "name": "G$PPR",
+      "routine": "$PPRIN",
+      "words": 8,
+      "conv": "dec"
+    },
+    {
+      "name": "G$FPR",
+      "routine": "$PFPRI",
+      "words": 8,
+      "conv": "dec"
+    },
+    {
+      "name": "G$FOP",
+      "routine": "$POPE",
+      "words": 2,
+      "conv": "dec"
+    },
+    {
+      "name": "G$FCL",
+      "routine": "$PCLOS",
+      "words": 1,
+      "conv": "dec"
+    },
+    {
+      "name": "G$FGT",
+      "routine": "$PFGTS",
+      "words": 3,
+      "conv": "dec"
+    },
+    {
+      "name": "G$GTS",
+      "routine": "$PGETS",
+      "words": 1,
+      "conv": "dec"
+    },
+    {
+      "name": "G$PER",
+      "routine": "$PPERR",
+      "words": 1,
+      "conv": "dec"
+    },
+    {
+      "name": "G$EXT",
+      "routine": "C$EXIT",
+      "words": 1,
+      "conv": "dec"
+    },
+    {
+      "name": "G$TCP",
+      "routine": "TCP",
+      "words": 1,
+      "conv": "dec"
+    },
+    {
+      "name": "G$UDP",
+      "routine": "UDP",
+      "words": 1,
+      "conv": "dec"
+    },
+    {
+      "name": "G$GEP",
+      "routine": ".GEP",
+      "words": 2,
+      "conv": "dec"
+    },
+    {
+      "name": "G$ISM",
+      "routine": ".ISME",
+      "words": 2,
+      "conv": "dec"
+    },
+    {
+      "name": "G$CIO",
+      "routine": "CLRIO",
+      "words": 1,
+      "conv": "dec"
+    },
+    {
+      "name": "G$SFL",
+      "routine": "SFLG",
+      "words": 2,
+      "conv": "dec"
+    },
+    {
+      "name": "G$CON",
+      "routine": "CONNEC",
+      "words": 5,
+      "conv": "dec"
+    },
+    {
+      "name": "G$H2I",
+      "routine": "HOST2I",
+      "words": 2,
+      "conv": "dec"
+    },
+    {
+      "name": "G$I2H",
+      "routine": "IP2HOS",
+      "words": 2,
+      "conv": "dec"
+    },
+    {
+      "name": "G$MXH",
+      "routine": "MXHOST",
+      "words": 3,
+      "conv": "dec"
+    },
+    {
+      "name": "G$JOI",
+      "routine": "JOIN",
+      "words": 2,
+      "conv": "dec"
+    },
+    {
+      "name": "G$RCF",
+      "routine": "RECVFR",
+      "words": 6,
+      "conv": "dec"
+    },
+    {
+      "name": "G$GIF",
+      "routine": "GETIF",
+      "words": 1,
+      "conv": "dec"
+    },
+    {
+      "name": "G$GRT",
+      "routine": "GETRT",
+      "words": 1,
+      "conv": "dec"
+    },
+    {
+      "name": "G$MAL",
+      "routine": "C$MLLC",
+      "words": 1,
+      "conv": "dec"
+    },
+    {
+      "name": "G$FRE",
+      "routine": "C$FREE",
+      "words": 1,
+      "conv": "dec"
+    },
+    {
+      "name": "G$PUT",
+      "routine": "$PFPTS",
+      "words": 2,
+      "conv": "dec"
+    },
+    {
+      "name": "G$FGC",
+      "routine": "$PFGTC",
+      "words": 1,
+      "conv": "dec"
+    },
+    {
+      "name": "G$FPC",
+      "routine": "$PFPTC",
+      "words": 2,
+      "conv": "dec"
+    },
+    {
+      "name": "G$FRD",
+      "routine": "$PREAD",
+      "words": 4,
+      "conv": "dec"
+    },
+    {
+      "name": "G$FWR",
+      "routine": "$PWRIT",
+      "words": 4,
+      "conv": "dec"
+    },
+    {
+      "name": "G$FFL",
+      "routine": "$PFLUS",
+      "words": 1,
+      "conv": "dec"
+    },
+    {
+      "name": "G$FEO",
+      "routine": "$PEOF",
+      "words": 1,
+      "conv": "dec"
+    },
+    {
+      "name": "G$FRR",
+      "routine": "$PERRO",
+      "words": 1,
+      "conv": "dec"
+    },
+    {
+      "name": "G$CLE",
+      "routine": "$PCLEA",
+      "words": 1,
+      "conv": "dec",
+      "ret": "void"
+    },
+    {
+      "name": "G$REM",
+      "routine": "$PREMO",
+      "words": 1,
+      "conv": "dec"
+    },
+    {
+      "name": "G$REN",
+      "routine": "$PRENA",
+      "words": 2,
+      "conv": "dec"
+    },
+    {
+      "name": "G$UNG",
+      "routine": "$PUNGE",
+      "words": 2,
+      "conv": "dec"
+    },
+    {
+      "name": "G$PTS",
+      "routine": "$PPUTS",
+      "words": 1,
+      "conv": "dec"
+    },
+    {
+      "name": "G$FRO",
+      "routine": "$PREOP",
+      "words": 3,
+      "conv": "dec"
+    },
+    {
+      "name": "G$SVB",
+      "routine": "$PSETV",
+      "words": 4,
+      "conv": "dec"
+    },
+    {
+      "name": "G$SBF",
+      "routine": "$PSETB",
+      "words": 2,
+      "conv": "dec"
+    },
+    {
+      "name": "G$SCN",
+      "routine": "$PSCAN",
+      "words": 8,
+      "conv": "dec"
+    },
+    {
+      "name": "G$FSC",
+      "routine": "$PFSCA",
+      "words": 8,
+      "conv": "dec"
+    },
+    {
+      "name": "G$FSK",
+      "routine": "$PSEEK",
+      "words": 4,
+      "conv": "dec",
+      "swap": [
+        1
+      ]
+    },
+    {
+      "name": "G$FTL",
+      "routine": "$PTELL",
+      "words": 1,
+      "conv": "dec",
+      "ret": "long"
+    },
+    {
+      "name": "G$RWD",
+      "routine": "$PREWI",
+      "words": 1,
+      "conv": "dec",
+      "ret": "void"
+    },
+    {
+      "name": "G$SPR",
+      "routine": "C$SPRI",
+      "words": 8,
+      "conv": "dec"
+    },
+    {
+      "name": "G$SSC",
+      "routine": "C$SSCR",
+      "words": 8,
+      "conv": "dec"
+    },
+    {
+      "name": "G$VSP",
+      "routine": "$PVSPR",
+      "words": 3,
+      "conv": "dec"
+    },
+    {
+      "name": "G$VFP",
+      "routine": "$PVFPR",
+      "words": 3,
+      "conv": "dec"
+    },
+    {
+      "name": "G$VPR",
+      "routine": "$PVPRI",
+      "words": 2,
+      "conv": "dec"
+    },
+    {
+      "name": "G$GPS",
+      "routine": "$PGETP",
+      "words": 2,
+      "conv": "dec"
+    },
+    {
+      "name": "G$SPS",
+      "routine": "$PSETP",
+      "words": 2,
+      "conv": "dec"
+    },
+    {
+      "name": "G$TNM",
+      "routine": "$PTMPN",
+      "words": 1,
+      "conv": "dec"
+    }
+  ]
+}

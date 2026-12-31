@@ -1,0 +1,57 @@
+# GCC 16.2 pdp11: a variable logical right shift by 0 lost the low bit.  lshr<mode>3 shifted right by one (logical) and then
+# arithmetically by count-1, which for a count of 0 is a LEFT shift by one: x >> 0 came out as (x >> 1) << 1, so
+# !(used & (1u << i)) was wrong for bit 0.  The expander now skips the shifts for a count of 0.  QImode: the shift was left, not right.
+# Found by the C2 pool tests (tests/cxx/c1_shift.cpp).  Apply with patch -p1 in the GCC source directory.
+--- a/gcc/config/pdp11/pdp11.md
++++ b/gcc/config/pdp11/pdp11.md
+@@ -1704,28 +1704,41 @@
+   ""
+   "
+ {
+-  rtx r, n;
++  rtx r, n, res, cnt;
++  rtx_code_label *lb;
+ 
+   if (!pdp11_expand_shift (operands, gen_lshiftrt<mode>_sc, gen_lshiftrt<mode>_base))
+     {
+       if (<QHSint:e_mname> == E_QImode)
+         {
++          /* a right shift is an arithmetic shift by the negated count of the zero-extended value */
+           r = copy_to_mode_reg (HImode, gen_rtx_ZERO_EXTEND (HImode, operands[1]));
++          operands[2] = negate_rtx (HImode, operands[2]);
+           emit_insn (gen_aslhi_op (r, r, operands[2]));
+           emit_insn (gen_movqi (operands[0], gen_rtx_SUBREG (QImode, r, 0)));
+         }
++      else if (GET_CODE (operands[2]) != CONST_INT)
++        {
++          /* x >> 1 first (a logical shift) and then an arithmetic shift by count-1 is only right for count >= 1:
++             for a count of 0 it shifted left by one and lost the low bit.  Skip the shifts for 0.  */
++          res = gen_reg_rtx (<QHSint:mname>);
++          lb = gen_label_rtx ();
++          cnt = force_reg (HImode, operands[2]);
++          emit_move_insn (res, operands[1]);
++          emit_cmp_and_jump_insns (cnt, const0_rtx, EQ, NULL_RTX, HImode, 0, lb);
++          r = gen_reg_rtx (<QHSint:mname>);
++          emit_insn (gen_lshiftrt<mode>_sc (r, res, const1_rtx));
++          n = gen_reg_rtx (HImode);
++          emit_insn (gen_addhi3 (n, cnt, GEN_INT (-1)));
++          emit_insn (gen_ashr<mode>3 (res, r, n));
++          emit_label (lb);
++          emit_move_insn (operands[0], res);
++        }
+       else
+         {
+           r = gen_reg_rtx (<QHSint:mname>);
+           emit_insn (gen_lshiftrt<mode>_sc (r, operands[1], const1_rtx));
+-          if (GET_CODE (operands[2]) != CONST_INT)
+-            {
+-              n = gen_reg_rtx (HImode);
+-              emit_insn (gen_addhi3 (n, operands [2], GEN_INT (-1)));
+-              emit_insn (gen_ashr<mode>3 (operands[0], r, n));
+-            }
+-          else
+-            emit_insn (gen_asl<QHSint:hmode>_op (operands[0], r,
++          emit_insn (gen_asl<QHSint:hmode>_op (operands[0], r,
+ 				  GEN_INT (1 - INTVAL (operands[2]))));
+         }
+     }

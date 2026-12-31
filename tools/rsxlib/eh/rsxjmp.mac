@@ -1,0 +1,30 @@
+	.TITLE	RSXJMP
+	.IDENT	/V1.0/
+; rsx_sj / rsx_lj: setjmp and longjmp for the GCC ABI (arguments on the stack from 2(SP), caller cleans, result in R0,
+; R2-R5 kept by the callee).  The buffer holds R2 R3 R4 R5, the SP the caller has after the call returns, and the
+; return address.  DEC C's own SETJMP (CEISRSX, DEC calling convention with a result slot) is not used here.
+	.PSECT	$CODEI,RO,I,LCL,REL,CON
+	.GLOBL	RSX.SJ,RSX.LJ
+RSX.SJ:	MOV	2(SP),R0		; JB
+	MOV	R2,(R0)+
+	MOV	R3,(R0)+
+	MOV	R4,(R0)+
+	MOV	R5,(R0)+
+	MOV	SP,(R0)+		; SP at entry points at the return address ...
+	ADD	#2,-2(R0)		; ... the caller's SP after the return is two more
+	MOV	(SP),(R0)		; return address
+	CLR	R0
+	RTS	PC
+
+RSX.LJ:	MOV	2(SP),R1		; JB
+	MOV	4(SP),R0		; value; 0 becomes 1
+	BNE	10$
+	INC	R0
+10$:	MOV	(R1)+,R2
+	MOV	(R1)+,R3
+	MOV	(R1)+,R4
+	MOV	(R1)+,R5
+	MOV	(R1)+,SP
+	MOV	(R1),R1
+	JMP	(R1)
+	.END

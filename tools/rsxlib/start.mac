@@ -1,0 +1,56 @@
+	.TITLE	START
+	.IDENT	/V1.2  /
+; Task start for GCC programs: run the static constructors (the $CTORS psects of
+; the modules, between the $CTORA and $CTORZ markers), call MAIN, then the
+; functions registered with ATEXIT, last first, then the static destructors
+; ($DTORS between $DTORA and $DTORZ), last first.
+	.PSECT	$CTORA,RO,D,GBL,REL,CON
+$CTORA::
+	.PSECT	$CTORZ,RO,D,GBL,REL,CON
+$CTORZ::
+	.PSECT	$DTORA,RO,D,GBL,REL,CON
+$DTORA::
+	.PSECT	$DTORZ,RO,D,GBL,REL,CON
+$DTORZ::
+	.PSECT	$CODEI,RO,I,LCL,REL,CON
+	.GLOBL	START,MAIN,ATEXIT
+START:	MOV	#$CTORA,R2
+10$:	CMP	R2,#$CTORZ
+	BHIS	20$
+	JSR	PC,@(R2)+
+	BR	10$
+20$:	JSR	PC,MAIN
+30$:	TST	AEXN
+	BEQ	40$
+	DEC	AEXN
+	MOV	AEXN,R0
+	ASL	R0
+	JSR	PC,@AEXTAB(R0)
+	BR	30$
+40$:	MOV	#$DTORZ,R2		; static destructors, last first
+45$:	CMP	R2,#$DTORA
+	BLOS	46$
+	JSR	PC,@-(R2)
+	BR	45$
+46$:	MOV	#EXDPB,-(SP)
+	EMT	377
+	HALT
+
+; int atexit(void (*fn)(void)): 0 when registered, -1 when the table (16 entries) is full
+ATEXIT:	CMP	AEXN,#16.
+	BHIS	50$
+	MOV	AEXN,R0
+	ASL	R0
+	MOV	2(SP),AEXTAB(R0)
+	INC	AEXN
+	CLR	R0
+	RETURN
+50$:	MOV	#-1,R0
+	RETURN
+
+	.PSECT	$READO,RO,D,GBL,REL,CON,SAV
+EXDPB:	.BYTE	51.,1		; read by the Executive: D space in an ID task
+	.PSECT	$READW,RW,D,GBL,REL,CON,SAV
+AEXN:	.WORD	0
+AEXTAB:	.BLKW	16.
+	.END	START

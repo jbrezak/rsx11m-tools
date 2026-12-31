@@ -1,0 +1,159 @@
+	.TITLE	ASTPRB0
+	.IDENT	/V1.0/
+;
+; C0 probe: what the executive really puts on the stack for a QIO completion AST, a MARK TIME AST and a TRAP SST,
+; and what DSAR$/ENAR$ return.  Facts for doc/RSXTL-design.md; each line of output is one fact.
+;
+	.MCALL	QIOW$S, QIO$S, MRKT$S, SVTK$S, DSAR$S, ENAR$S, ASTX$S, WTSE$S, CLEF$S, EXIT$S, DIR$, QIO$, QIOW$
+	.ENABL	LC
+
+LUN1	=	1
+EFNQ	=	3			; QIO completion flag
+EFNM	=	4			; MARK TIME flag
+
+IOSB:	.BLKW	2
+OSB:	.BLKW	2
+QSAVE:	.BLKW	6			; stack words seen by the QIO AST: 5 used
+MSAVE:	.BLKW	6
+TSAVE:	.BLKW	4
+LINE:	.BLKB	80.
+SVTAB:	.WORD	0,0,0,0,0,0,TRPH,0	; S.COAD S.CSGF S.CBPT S.CIOT S.CILI S.CEMT S.CTRP S.CFLT
+
+MSG1:	.ASCIZ	/ASTPRB0 start/
+MSG2:	.ASCIZ	/QAST iosb-ok=/
+MSG3:	.ASCIZ	/ dsw=/
+MSG4:	.ASCIZ	/ ef-mask=/
+MSG5:	.ASCIZ	/MAST efn=/
+MSG6:	.ASCIZ	/TRAP operand*2=/
+MSG7:	.ASCIZ	/DSAR first dsw=/
+MSG8:	.ASCIZ	/DSAR again dsw=/
+MSG9:	.ASCIZ	/ASTPRB0 done/
+	.EVEN
+
+; ---- AST routines (resident; they preserve R0,R1 and drop the trap-dependent word)
+QAST:	MOV	(SP),QSAVE+0		; address of the IOSB
+	MOV	2(SP),QSAVE+2		; DSW
+	MOV	4(SP),QSAVE+4		; PC
+	MOV	6(SP),QSAVE+6		; PS
+	MOV	10(SP),QSAVE+10		; event-flag mask word
+	TST	(SP)+			; remove the IOSB address, leave DSW,PS,PC,mask
+	ASTX$S
+
+MAST:	MOV	(SP),MSAVE+0		; event flag number
+	MOV	2(SP),MSAVE+2
+	MOV	10(SP),MSAVE+10
+	TST	(SP)+
+	ASTX$S
+
+; ---- SST routine for TRAP: stack is operand*2, PC, PS
+TRPH:	MOV	(SP),TSAVE+0
+	MOV	2(SP),TSAVE+2
+	MOV	4(SP),TSAVE+4
+	TST	(SP)+			; remove the operand word
+	RTI
+
+; ---- output: PRT prints the ASCIZ at R0 followed by nothing; PRO prints R1 as 6 octal digits; PNL ends the line
+PRT:	MOV	R0,R2
+	MOV	#LINE,R3
+	MOV	LINEP,R3
+1$:	MOVB	(R2)+,(R3)+
+	BNE	1$
+	DEC	R3
+	MOV	R3,LINEP
+	RETURN
+PRO:	MOV	LINEP,R3
+	MOV	#6,R4
+	MOV	R1,R2
+	CLR	R5
+	; first digit has one bit
+	CLC
+	ROL	R2
+	ROL	R5
+	ADD	#'0,R5
+	MOVB	R5,(R3)+
+	MOV	#5,R4
+2$:	CLR	R5
+	ROL	R2
+	ROL	R5
+	ROL	R2
+	ROL	R5
+	ROL	R2
+	ROL	R5
+	ADD	#'0,R5
+	MOVB	R5,(R3)+
+	SOB	R4,2$
+	MOV	R3,LINEP
+	RETURN
+PNL:	MOV	LINEP,R3
+	MOVB	#15,(R3)+
+	MOVB	#12,(R3)+
+	MOV	#LINE,R2
+	SUB	R2,R3			; length
+	MOV	R3,R4
+	QIOW$S	#IO.WVB,#LUN1,#10.,,#OSB,,<#LINE,R4,#0>
+	MOV	#LINE,LINEP
+	RETURN
+LINEP:	.WORD	LINE
+
+START:	MOV	#LINE,LINEP
+	MOV	#MSG1,R0
+	CALL	PRT
+	CALL	PNL
+	SVTK$S	#SVTAB,#8.
+;
+; QIO completion AST: a write to TI: with an AST
+	QIO$S	#IO.WVB,#LUN1,#EFNQ,,#IOSB,#QAST,<#MSG1,#6,#0>
+	WTSE$S	#EFNQ
+	MOV	#MSG2,R0
+	CALL	PRT
+	CLR	R1
+	CMP	QSAVE+0,#IOSB
+	BNE	3$
+	INC	R1
+3$:	CALL	PRO
+	MOV	#MSG3,R0
+	CALL	PRT
+	MOV	QSAVE+2,R1
+	CALL	PRO
+	MOV	#MSG4,R0
+	CALL	PRT
+	MOV	QSAVE+10,R1
+	CALL	PRO
+	CALL	PNL
+;
+; MARK TIME AST (2 ticks)
+	MRKT$S	#EFNM,#2,#1,#MAST
+	WTSE$S	#EFNM
+	MOV	#MSG5,R0
+	CALL	PRT
+	MOV	MSAVE+0,R1
+	CALL	PRO
+	CALL	PNL
+;
+; TRAP 5 -> S.CTRP handler
+	TRAP	5
+	MOV	#MSG6,R0
+	CALL	PRT
+	MOV	TSAVE+0,R1
+	CALL	PRO
+	CALL	PNL
+;
+; AST recognition: disable twice
+	DSAR$S
+	MOV	#MSG7,R0
+	CALL	PRT
+	MOV	$DSW,R1
+	CALL	PRO
+	CALL	PNL
+	DSAR$S
+	MOV	#MSG8,R0
+	CALL	PRT
+	MOV	$DSW,R1
+	CALL	PRO
+	CALL	PNL
+	ENAR$S
+	MOV	#MSG9,R0
+	CALL	PRT
+	CALL	PNL
+	EXIT$S
+	.END	START

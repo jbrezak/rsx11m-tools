@@ -1,0 +1,7 @@
+	.TITLE	S0SMOK
+; The harness itself: MAIN returns 7, so the test sees 7 and not a stale 0.
+	.PSECT	$CODEI,RO,I,LCL,REL,CON
+	.GLOBL	MAIN
+MAIN:	MOV	#7,R0
+	RTS	PC
+	.END

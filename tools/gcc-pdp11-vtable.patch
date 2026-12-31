@@ -1,0 +1,22 @@
+# GCC 16.2 pdp11: a class without a key function has its virtual table defined in every translation unit that needs it, and for a target
+# without weak symbols GCC still gave each copy external linkage (import_export_decl: "an ordinary definition with external linkage"), so the
+# copies were several definitions of one global symbol: the task builder (TKB and link11) reports "multiply defines symbol" and lbr.py refuses
+# the library.  The copies are now internal, as the inline functions and the type_info already are (the run time matches types by name, see
+# tools/rsxlib/eh/cxxeh.cpp).  Found by the E4 cross-unit exception probe (tests/gcc/e4).  Apply with patch -p1 in the GCC source directory.
+--- a/gcc/cp/decl2.cc	2026-12-29 08:48:42
++++ b/gcc/cp/decl2.cc	2026-12-29 08:48:46
+@@ -3894,7 +3894,13 @@
+ 	   in the case that we know that the virtual table will be
+ 	   emitted in only one translation unit, we make the virtual
+ 	   table an ordinary definition with external linkage.  */
+-	DECL_EXTERNAL (decl) = 0;
++	{
++	  DECL_EXTERNAL (decl) = 0;
++	  /* pdp11 (no weak symbols, and a task builder that rejects two definitions of a symbol): a class without a key function has its
++	     virtual table defined in every translation unit that needs it, so each copy is internal, as for inline functions.  */
++	  if (!flag_weak)
++	    TREE_PUBLIC (decl) = 0;
++	}
+       else if (CLASSTYPE_INTERFACE_KNOWN (class_type))
+ 	{
+ 	  /* CLASS_TYPE is being exported from this translation unit,

@@ -1,0 +1,154 @@
+.TH MACRO11 1 "2026-12-22" "macro11" "User Commands"
+.SH NAME
+macro11 \- cross assembler for the DEC PDP-11 MACRO-11 language
+.SH SYNOPSIS
+.B macro11
+[\fB\-o\fR \fIfile\fR] [\fB\-l\fR [\fIfile\fR]] [\fB\-e\fR \fIoption\fR] [\fB\-d\fR \fIoption\fR]
+[\fB\-m\fR \fIfile\fR] [\fB\-s\fR \fIfile\fR] [\fB\-p\fR \fIdirectory\fR] [\fB\-I\fR \fIlist\fR]
+[\fB\-ysl\fR \fInum\fR] [\fB\-yus\fR] [\fB\-h\fR] [\fB\-v\fR]
+.I inputfile
+[\fIinputfile\fR ...]
+.br
+.B macro11 \-x
+[\fB\-m\fR \fIfile\fR ...]
+.SH DESCRIPTION
+.B macro11
+assembles MACRO-11 source files and writes a DEC-format object module
+.RB ( .OBJ )
+and an optional listing
+.RB ( .LST ).
+The object files are accepted by the RSX-11M-PLUS Task Builder and by
+.BR link11 (1).
+Macro libraries in the RT-11 and RSX-11 formats can be read, so
+.B .MCALL
+finds the system macros.
+.PP
+The assembler is a fork of Richard Krehbiel's 2001 MACRO-11, as modified by
+Joerg Hoppe (2009-2016) and merged with github.com/shattered/macro11.
+.SH OPTIONS
+.TP
+.BI \-o " file"
+Name of the object file
+.RB ( .OBJ ).
+.TP
+.BR \-l " [" \fIfile\fR ]
+Name of the listing file
+.RB ( .LST ).
+.B "\-l \-"
+writes the listing to standard output.
+.TP
+.BI \-m " file"
+Load a macro library from which
+.BR .MCALL ed
+macros are found (RT-11 compatible).
+May be repeated.
+.TP
+.BI \-s " file"
+Load a system macro library.
+May be repeated.
+System libraries are searched after every
+.B \-m
+library (LR 7.8) and are not affected by the reverse
+.B \-m
+order.
+The environment variable
+.B MACRO11_SYSLIB
+gives a default list separated by the path separator; any
+.B \-s
+replaces it.
+.TP
+.BI \-p " directory"
+A directory in which
+.BR .MCALL ed
+macros may be found.
+Sets the environment variable
+.BR MCALL .
+.TP
+.BI \-I " list"
+Directories searched for
+.B .INCLUDE
+files, separated by the path separator.
+Both
+.BI \-I list
+and
+.BI "\-I " list
+are accepted; repeated options are concatenated in the order given.
+The list is searched after the directory of the file doing the including and
+before the current directory.
+The environment variable
+.B MACRO11_INCLUDE
+gives a default list; any
+.B \-I
+replaces it.
+.TP
+.BI \-e " option"
+Enable an assembler option (see below).
+.TP
+.BI \-d " option"
+Disable an assembler option.
+.TP
+.BI \-ysl " num"
+Syntax extension: the maximum symbol length (the default is 6, the maximum 64).
+.TP
+.B \-yus
+Syntax extension: allow the underscore in symbols.
+.TP
+.B \-x
+Expand the contents of the registered macro libraries
+.RB ( \-m )
+into individual
+.B .MAC
+files in the current directory.
+No assembly is done.
+This must be the last option on the command line.
+.TP
+.B \-h
+Print the help text.
+.TP
+.B \-v
+Print the version.
+.SS Options for \-e and \-d
+.TP
+.B AMA
+(default off) Absolute addressing instead of PC-relative.
+The same as
+.B .ENABL AMA
+and
+.BR .DSABL AMA .
+.TP
+.B GBL
+(default on) Treat unresolved symbols as globals, for the linker to resolve.
+If disabled, unresolved symbols are errors.
+The same as
+.B .ENABL GBL
+and
+.BR .DSABL GBL .
+.TP
+.B ME
+(default on) List macro expansions.
+.TP
+.B BEX
+(default on) Show the binary words in the listing.
+.TP
+.B MD
+(default on) List macro and repeat block definitions.
+.TP
+.B LISTHEX
+(default off) List the assembled code in hexadecimal instead of octal.
+.SH ENVIRONMENT
+.TP
+.B MACRO11_SYSLIB
+Default list of system macro libraries.
+.TP
+.B MACRO11_INCLUDE
+Default list of
+.B .INCLUDE
+directories.
+.TP
+.B MCALL
+Directory for
+.BR .MCALL ed
+macros (set by
+.BR \-p ).
+.SH SEE ALSO
+.BR link11 (1)

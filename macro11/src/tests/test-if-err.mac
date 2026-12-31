@@ -1,0 +1,59 @@
+;======================================================================
+;  TEST-IF-ERR Conditional assembly, the cases that must be flagged
+;
+;  LR 6.9.1: "A condition test other than those listed in Table 6-6, an
+;  illegal argument, or a null argument specified in an .IF directive
+;  causes that line to be flagged with an error code (A) in the
+;  assembly listing."  And an .ENDC or a subconditional outside a
+;  conditional assembly block is flagged (0).
+;
+;  Every line here is expected to be flagged, and the assembler is
+;  expected to say so by exiting non-zero: report() printing a
+;  diagnostic and assemble() returning "line fine" both count as a
+;  silent success.  The iftests target checks the exit status too.
+;
+;  Deliberately absent: .IFGE, which is not a PAL-11R spelling of
+;  anything (LR 6.9.4 lists no "greater than or equal"), and an
+;  unrecognised directive in general -- macro11 turns one into an
+;  implied .WORD rather than flagging it, which is a separate gap.
+;======================================================================
+
+	.TITLE TEST-IF-ERR
+	.IDENT  /V01.00/
+
+DEFED  =  1
+
+	; --- flagged (0): outside a conditional assembly block
+	.ENDC
+	.IFF
+	.IFT
+	.IFTF
+
+	; --- flagged (A): a condition test Table 6-6 does not list
+	.IF ZZ DEFED
+	.ENDC
+
+	; --- flagged (A): a null argument.  None of these may leave a
+	;     block open, and none may suppress: a false .IF swallows
+	;     every line up to its .ENDC without looking at them, so an
+	;     unbalanced probe here would hide the ones after it.
+	.IF
+	.ENDC
+	.IF NE
+	.ENDC
+	.IF GT
+	.ENDC
+	.IIF
+	.IIF ZZ DEFED,.WORD 1
+
+	; --- flagged (A): a macro-type argument that is missing.  .IFDF
+	;     and .IF NDF reach the same branch as .IF DF and .IF NDF, so
+	;     they are the same case written the other way round.
+	.IFDF
+	.ENDC
+	.IF IDN <A>
+	.ENDC
+	.IF DIF <A>
+	.ENDC
+
+	.END

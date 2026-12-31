@@ -1,0 +1,9 @@
+[package]
+name = "cguprobe"
+edition = "2021"
+
+# Metadata only, like every crate in rust/: rust/cguprobe/build.sh runs
+# the crate leg through tools/rsxrustc.py (the driver), which reads this
+# for the package name + edition and passes the qualified profile; the
+# rsx11m_rt dependency arrives through the driver's --rustflag extern
+# bridge until the node grows Cargo dep manifests (R7).

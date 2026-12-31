@@ -1,0 +1,11 @@
+{
+  "targets": [
+    {
+      "name": "hello",
+      "output": "HELLO",
+      "remoteRoot": "SY:[VERIFY]",
+      "sources": ["hello.mac"],
+      "tkb": { "task": "...HLO", "units": 2, "asg": ["TI:1"] }
+    }
+  ]
+}

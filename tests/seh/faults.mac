@@ -1,0 +1,34 @@
+	.TITLE	FAULTS
+; Functions that fault on purpose (GCC ABI: no arguments, result in R0).
+	.PSECT	$CODEI,RO,I,LCL,REL,CON
+	.GLOBL	FLT.TR,FLT.OD,FLT.IL,FLT.IO,FLT.BP,FLT.EM,FLT.R5,FLT.R0
+FLT.TR:	TRAP	5
+	MOV	#77.,R0			; reached only when a filter resumed
+	RTS	PC
+FLT.OD:	MOV	@#1001,R0		; odd address
+	MOV	#78.,R0
+	RTS	PC
+FLT.IL:	.WORD	10			; reserved instruction
+	MOV	#79.,R0
+	RTS	PC
+FLT.IO:	IOT
+	MOV	#80.,R0
+	RTS	PC
+FLT.BP:	BPT
+	MOV	#81.,R0
+	RTS	PC
+FLT.EM:	EMT	6
+	MOV	#82.,R0
+	RTS	PC
+; sets R2 to 5555, traps, and returns R2 in R0: a callee-saved register must survive the SST and a resume
+FLT.R5:	MOV	R2,-(SP)
+	MOV	#5555.,R2
+	TRAP	1
+	MOV	R2,R0
+	MOV	(SP)+,R2
+	RTS	PC
+; R0 is 1 at the TRAP and is returned as it is afterwards: a filter that changes the saved R0 shows here
+FLT.R0:	MOV	#1,R0
+	TRAP	2
+	RTS	PC
+	.END

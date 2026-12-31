@@ -1,0 +1,11 @@
+[package]
+name = "rsx11m-tty"
+edition = "2021"
+
+# Metadata only, like every crate in rust/: the build is
+# rust/rsx11m-tty/build.sh calling the pinned rustc directly, and
+# consumers (apps over the safe service tier) arrive through the
+# driver's --extern bridge until the node grows Cargo dep manifests
+# (R7).  The hyphenated package name maps to the crate name rsx11m_tty
+# (the --extern spelling).  The rsx11m-sys dependency is resolved by
+# build.sh (RSX_SYS_DIR), not by Cargo.

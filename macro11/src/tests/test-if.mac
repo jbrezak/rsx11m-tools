@@ -1,0 +1,387 @@
+;======================================================================
+;  TEST-IF Conditional assembly, per LR 6.9
+;
+;  DEC MACRO-11 Language Reference Manual (AA-5075B-TC, Jan80),
+;  section 6.9, is the specification.  Table 6-6 lists the legal
+;  condition tests; 6.9.2 the subconditionals; 6.9.3 the immediate
+;  conditional; 6.9.4 the PAL-11R spellings.
+;
+;  The test is the word column.  Every block that should be assembled
+;  emits one .WORD of its own, every block that should not emits one
+;  too, and the expected listing holds only the first kind.  So a
+;  condition that decides the wrong way shows up as a word that is
+;  there when it should not be, or missing when it should be, and the
+;  value says which case went wrong.
+;
+;  0NNNN  block that should be assembled
+;  07NNN  control that should not be assembled
+;
+;  Nothing here is expected to report an error; that is test-if-err.mac.
+;======================================================================
+
+	.TITLE TEST-IF - conditional assembly
+	.IDENT  /V01.00/
+
+DEFED  =  1
+ZERO   =  0
+POS    =  2
+NEG    =  -1
+
+	.PSECT  TEST,I,RW
+
+;----------------------------------------------------------------------
+;  Table 6-6.  Each condition, and its complement from the same row.
+;
+;                   condition      complement
+;                   EQ  NE         expression == 0 / != 0
+;                   GT  LE         expression >  0 / <= 0
+;                   LT  GE         expression <  0 / >= 0
+;                   DF  NDF        symbolic argument defined
+;                   B   NB         macro-type argument blank
+;                   IDN DIF        two macro-type arguments identical
+;                   Z   NZ         same as EQ/NE
+;                   G   L          same as GT/LT
+;----------------------------------------------------------------------
+
+	.IF EQ ZERO
+	.WORD 01001
+	.ENDC
+	.IF EQ DEFED
+	.WORD 07001
+	.ENDC
+
+	.IF NE DEFED
+	.WORD 01002
+	.ENDC
+	.IF NE ZERO
+	.WORD 07002
+	.ENDC
+
+	.IF GT POS
+	.WORD 01003
+	.ENDC
+	.IF GT NEG
+	.WORD 07003
+	.ENDC
+
+	.IF LE NEG
+	.WORD 01004
+	.ENDC
+	.IF LE POS
+	.WORD 07004
+	.ENDC
+
+	.IF LT NEG
+	.WORD 01005
+	.ENDC
+	.IF LT ZERO
+	.WORD 07005
+	.ENDC
+
+	.IF GE ZERO
+	.WORD 01006
+	.ENDC
+	.IF GE NEG
+	.WORD 07006
+	.ENDC
+
+	.IF Z ZERO
+	.WORD 01007
+	.ENDC
+	.IF Z DEFED
+	.WORD 07007
+	.ENDC
+
+	.IF NZ DEFED
+	.WORD 01010
+	.ENDC
+	.IF NZ ZERO
+	.WORD 07010
+	.ENDC
+
+	.IF G POS
+	.WORD 01011
+	.ENDC
+	.IF G NEG
+	.WORD 07011
+	.ENDC
+
+	.IF L NEG
+	.WORD 01012
+	.ENDC
+	.IF L POS
+	.WORD 07012
+	.ENDC
+
+	.IF DF DEFED
+	.WORD 01013
+	.ENDC
+	.IF DF NOSUCHSYM
+	.WORD 07013
+	.ENDC
+
+	.IF NDF NOSUCHSYM
+	.WORD 01014
+	.ENDC
+	.IF NDF DEFED
+	.WORD 07014
+	.ENDC
+
+	.IF B <>
+	.WORD 01015
+	.ENDC
+	.IF B <ABC>
+	.WORD 07015
+	.ENDC
+
+	.IF NB <ABC>
+	.WORD 01016
+	.ENDC
+	.IF NB <>
+	.WORD 07016
+	.ENDC
+
+	.IF IDN <ABC>,<ABC>
+	.WORD 01017
+	.ENDC
+	.IF IDN <ABC>,<ABD>
+	.WORD 07017
+	.ENDC
+
+	.IF DIF <ABC>,<ABD>
+	.WORD 01020
+	.ENDC
+	.IF DIF <ABC>,<ABC>
+	.WORD 07020
+	.ENDC
+
+;  No condition word at all.  LR 6.9.1 says an argument is a
+;  symbolic argument or an expression; the manual does not say what a
+;  bare expression decides, and macro11 assembles it when it is
+;  non-zero.  Pinned here because the two spellings of the same idea
+;  behave differently: ".IF 5" reaches the expression, ".IF DEFED"
+;  has DEFED read as the condition word instead.
+
+	.IF 5
+	.WORD 01021
+	.ENDC
+	.IF 0
+	.WORD 07021
+	.ENDC
+
+;  & and ! group symbolic arguments inside DF and NDF (LR 6.9.1).
+;  Both DEFED and POS are defined, so the & is true and the ! is too;
+;  NOSUCHSYM is not, so it drags the & down and lifts the !.
+
+	.IF DF DEFED & POS
+	.WORD 01022
+	.ENDC
+	.IF DF DEFED & NOSUCHSYM
+	.WORD 07022
+	.ENDC
+	.IF DF NOSUCHSYM ! DEFED
+	.WORD 01023
+	.ENDC
+	.IF DF NOSUCHSYM ! NOSUCH2
+	.WORD 07023
+	.ENDC
+
+;----------------------------------------------------------------------
+;  6.9.2  Subconditionals.
+;
+;  .IFF, .IFT and .IFTF carry no argument of their own.  Their implied
+;  argument is the test the enclosing .IF made, and they run up to the
+;  next subconditional or to the .ENDC.
+;----------------------------------------------------------------------
+
+	.IF DF DEFED
+	.WORD 02001                  ; entry true, so this is assembled
+	.IFF
+	.WORD 07002                  ; entry true, .IFF is not
+	.IFT
+	.WORD 02003                  ; entry true, .IFT is
+	.IFTF
+	.WORD 02004                  ; assembled either way
+	.ENDC
+
+	.IF NDF DEFED
+	.WORD 07005                  ; entry false, body is not
+	.IFF
+	.WORD 02006                  ; entry false, .IFF is
+	.IFT
+	.WORD 07007                  ; entry false, .IFT is not
+	.IFTF
+	.WORD 02010                  ; assembled either way
+	.ENDC
+
+;  Nested.  LR 6.9.1: if the outermost condition is unsatisfied no
+;  deeper level of evaluation occurs, so the inner .IFF and .IFT
+;  belong to nothing and the inner .ENDC must still be seen to close
+;  the inner .IF.  The .IFF after the inner .ENDC is the outer block's.
+
+	.IF NDF DEFED
+	.WORD 07021                  ; outer entry false
+	.IF DF DEFED
+	.WORD 07022                  ; inner entry true...
+	.IFF
+	.WORD 07023                  ; ...so this is not
+	.ENDC
+	.IFF
+	.WORD 02024                  ; outer entry false, so this is
+	.ENDC
+
+	.IF DF DEFED
+	.WORD 02025                  ; outer entry true
+	.IF NDF NOSUCHSYM
+	.WORD 02026                  ; inner entry true
+	.IFF
+	.WORD 07027                  ; not
+	.ENDC
+	.IFTF
+	.WORD 02030                  ; always
+	.ENDC
+
+;----------------------------------------------------------------------
+;  6.9.3  Immediate conditional.
+;
+;  .IIF cond,arg,statement.  No .ENDC.  The comma before the statement
+;  is required when the argument is an expression, and may be any
+;  separator otherwise.
+;----------------------------------------------------------------------
+
+	.IIF DF DEFED,.WORD 03001
+	.IIF NDF NOSUCHSYM,.WORD 03002
+	.IIF EQ ZERO,.WORD 03003
+	.IIF NE ZERO,.WORD 07004
+	.IIF GT POS,.WORD 03005
+	.IIF LT POS,.WORD 07006
+	.IIF IDN <A>,<A>,.WORD 03007
+	.IIF DIF <A>,<B>,.WORD 03010
+	.IIF NB <X>,.WORD 03011
+	.IIF B <X>,.WORD 07012
+
+	.IF 0                        ; an .IIF nested in a false block
+	.IIF DF DEFED,.WORD 07013    ; must not be assembled
+	.IF 1
+	.IIF NE 1,.WORD 07014    ; and not this either
+	.ENDC
+	.ENDC
+
+;----------------------------------------------------------------------
+;  6.9.4  PAL-11R conditional assembly directives.
+;
+;  "In order to maintain compatibility with programs developed under
+;  PAL-11R, using the following conditionals remains permissible under
+;  MACRO-11."  These fuse the condition into the directive name:
+;  .IFL is .IF LT, .IFZ is .IF EQ.  The table lists nine of them plus
+;  .IFDF and .IFNDF, which Table 6-6 already covers through ".IF DF".
+;  There is no PAL-11R "greater than or equal", and LR 6.9.4 lists
+;  none, so .IFGE is deliberately absent -- it is not a spelling of
+;  anything.
+;
+;  The comparisons are against zero, as they are for .IF EQ and its
+;  relatives; .IFLE is "expression is < or = 0", so POS is false.
+;----------------------------------------------------------------------
+
+	.IFZ	ZERO
+	.WORD	04024
+	.ENDC
+	.IFZ	POS
+	.WORD	07024
+	.ENDC
+
+	.IFEQ	ZERO
+	.WORD	04025
+	.ENDC
+	.IFEQ	POS
+	.WORD	07025
+	.ENDC
+
+	.IFNZ	POS
+	.WORD	04026
+	.ENDC
+	.IFNZ	ZERO
+	.WORD	07026
+	.ENDC
+
+	.IFNE	POS
+	.WORD	04027
+	.ENDC
+	.IFNE	ZERO
+	.WORD	07027
+	.ENDC
+
+	.IFL	NEG
+	.WORD	04030
+	.ENDC
+	.IFL	POS
+	.WORD	07030
+	.ENDC
+
+	.IFLT	NEG
+	.WORD	04031
+	.ENDC
+	.IFLT	ZERO
+	.WORD	07031
+	.ENDC
+
+	.IFG	POS
+	.WORD	04032
+	.ENDC
+	.IFG	ZERO
+	.WORD	07032
+	.ENDC
+
+	.IFGT	POS
+	.WORD	04033
+	.ENDC
+	.IFGT	ZERO
+	.WORD	07033
+	.ENDC
+
+	.IFLE	NEG
+	.WORD	04034
+	.ENDC
+	.IFLE	POS
+	.WORD	07034
+	.ENDC
+
+	.IFDF	DEFED
+	.WORD	04035
+	.ENDC
+	.IFDF	NOSUCHSYM
+	.WORD	07035
+	.ENDC
+
+	.IFNDF	NOSUCHSYM
+	.WORD	04036
+	.ENDC
+	.IFNDF	DEFED
+	.WORD	07036
+	.ENDC
+
+;----------------------------------------------------------------------
+;  A condition inside a macro, which is how the corpus actually uses
+;  them: rsxmc.mac's CALL, and .IF DF,LONG in the crypto tests.
+;----------------------------------------------------------------------
+
+	.MACRO	CHKARG	NAME,VAL
+	.IF	NE	VAL
+	.WORD	05001                  ; VAL non-zero
+	.IFF
+	.WORD	05002                  ; VAL zero
+	.ENDC
+	.ENDM
+
+	CHKARG	ARG1,1
+	CHKARG	ARG2,0
+
+	.MACRO	CHKDEF	SYM
+	.IFDF	SYM
+	.WORD	05003
+	.ENDC
+	.ENDM
+
+	CHKDEF	DEFED
+
+	.END

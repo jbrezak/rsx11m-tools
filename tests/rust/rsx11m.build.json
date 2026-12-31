@@ -1,0 +1,108 @@
+{
+  "targets": [
+    {
+      "name": "rust",
+      "remoteRoot": "[RUST]",
+      "tests": [
+        {
+          "name": "rshlo",
+          "command": "run rshlo",
+          "expect": "RUST HELLO",
+          "failIf": "TKB|INS --|RUST PANIC|trap four|terminated",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "rshloi",
+          "command": "run rshloi",
+          "expect": "RUST HELLO",
+          "failIf": "TKB|INS --|RUST PANIC|trap four|terminated",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "cprobe",
+          "command": "run cprobe",
+          "expect": "RUST CPROBE \\.{8}",
+          "failIf": "TKB|INS --|RUST PANIC|trap four|terminated",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "cprobei",
+          "command": "run cprobei",
+          "expect": "RUST CPROBE \\.{8}",
+          "failIf": "TKB|INS --|RUST PANIC|trap four|terminated",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "r3pb",
+          "command": "run r3pb",
+          "expect": "RUST R3PROBE \\.{17}",
+          "failIf": "TKB|INS --|R3DBG|RUST PANIC|trap four|terminated",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "r3pbi",
+          "command": "run r3pbi",
+          "expect": "RUST R3PROBE \\.{17}",
+          "failIf": "TKB|INS --|R3DBG|RUST PANIC|trap four|terminated",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "r4pb",
+          "command": "run r4pb",
+          "expect": "RSX R4 CLOCK[\\s\\S]*R4 RAW WRITE OK[\\s\\S]*R4 SAFE WRITE OK[\\s\\S]*RSX R4PROBE \\.{16}",
+          "failIf": "TKB|INS --|R4DBG|RUST PANIC|trap four|terminated",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "r4pbi",
+          "command": "run r4pbi",
+          "expect": "RSX R4 CLOCK[\\s\\S]*R4 RAW WRITE OK[\\s\\S]*R4 SAFE WRITE OK[\\s\\S]*RSX R4PROBE \\.{16}",
+          "failIf": "TKB|INS --|R4DBG|RUST PANIC|trap four|terminated",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "abi",
+          "command": "run abi",
+          "expect": "RUST ABIPROBE \\.{10}",
+          "failIf": "TKB|INS --|ABIDBG|RUST PANIC|trap four|terminated",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "abii",
+          "command": "run abii",
+          "expect": "RUST ABIPROBE \\.{10}",
+          "failIf": "TKB|INS --|ABIDBG|RUST PANIC|trap four|terminated",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "cgu",
+          "command": "run cgu",
+          "expect": "RUST CGUPROBE \\.{6}",
+          "failIf": "TKB|INS --|RUST PANIC|trap four|terminated|FAIL",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "cgui",
+          "command": "run cgui",
+          "expect": "RUST CGUPROBE \\.{6}",
+          "failIf": "TKB|INS --|RUST PANIC|trap four|terminated|FAIL",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "dynp",
+          "command": "run dynp",
+          "expect": "RUST DYNPROBE \\.{6}",
+          "failIf": "TKB|INS --|RUST PANIC|trap four|terminated|FAIL",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "dynpi",
+          "command": "run dynpi",
+          "expect": "RUST DYNPROBE \\.{6}",
+          "failIf": "TKB|INS --|RUST PANIC|trap four|terminated|FAIL",
+          "timeoutMs": 60000
+        }
+      ]
+    }
+  ]
+}

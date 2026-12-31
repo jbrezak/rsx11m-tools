@@ -1,0 +1,6 @@
+        .root   rt-lib-*(sa,sb)
+rt:     .fctr   start-ovmain
+sa:     .fctr   ova
+sb:     .fctr   ovb
+lib:    .fctr   gcc/lb-lb:[1,1]bqtlib/lb-vmdm/lb-lb:[1,1]syslib/lb
+        .end

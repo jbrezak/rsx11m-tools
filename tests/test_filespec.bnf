@@ -1,0 +1,35 @@
+; RSX-11M file specifier grammar
+;
+; Primitive aliases available in addition to the standard ones:
+;   <rad50>    - RAD50 alphanumeric string  (TPARS $RAD50)
+;   <rad50_seq>- same, for sequence contexts
+;
+; Standard primitives:
+;   <letter>   - single letter A-Z         (TPARS $ALPHA)
+;   <digit>    - single digit 0-9          (TPARS $DIGIT)
+;   <digit_seq>- one or more digits        (TPARS $NUMB)
+;   <empty>    - always matches, no input  (TPARS $LAMDA)
+
+<file_spec>         ::= <dev_unit_part> <dir_part> <filename> <ext_part> <ver_part>
+
+; --- Device and Unit (Optional) ---
+<dev_unit_part>     ::= <device> <unit_number> ":" | <empty>
+<device>            ::= <letter> <letter>
+<unit_number>       ::= <digit>
+
+; --- Directory (Optional) ---
+<dir_part>          ::= "[" <dir_name> "]" | <empty>
+<dir_name>          ::= <uic_dir> | <standard_dir>
+<uic_dir>           ::= <digit_seq> "," <digit_seq>
+<standard_dir>      ::= <rad50>
+
+; --- Filename and Extension ---
+<filename>          ::= <rad50>
+<ext_part>          ::= "." <rad50> | <empty>
+
+; --- Version (Optional) ---
+<ver_part>          ::= ";" <digit_seq> | <empty>
+
+; --- Core Sequences and Basics ---
+<digit_seq>         ::= <digit> <digit_seq> | <empty>
+<alphanumeric>      ::= <letter> | <digit>

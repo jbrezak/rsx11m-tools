@@ -1,0 +1,110 @@
+; Minimal case behind the TSTAESALL/TSTCMAC/TSTSMBKD/TSTCC20/TSTMSDS drift.
+;
+; Self-contained: the four BQTMAC macros it needs are inlined below, so
+; there is no .MCALL and no macro library to point at.  .NTYPE is a DEC
+; built-in, not a library macro -- BQTMAC calls it without defining it.
+;
+; RESOLVED.  With a register source .OP21 can satisfy none of its four
+; .IF EQ tests ($S is 0, $D is 067), so it always falls through to the
+; last .IFF and emits "MOV 2+R0,2+DST".  That is not a legal PDP-11
+; operand -- the PDP-11/70 processor handbook, 3.3 defines only Rn, (Rn),
+; (Rn)+, -(Rn) and X(Rn) -- but DEC's MACRO folds the expression and ORs
+; the result into the 6-bit mode field with no extension word:
+;
+;     operand    DEC        macro11 before    macro11 now
+;     2+R0       002        067 + ext 0002    002
+;     3+R1       004        067 + ext 0004    004
+;     10+R0      010        067 + ext 0010    010
+;
+; get_mode() in parse.c does that now, gated on the expression actually
+; mentioning a register -- a bare literal must stay an address, and DEC
+; agrees: "MOV 2,R1" is 016701 000002' in both.
+;
+; Every statement in moveltest.lst, the native MACRO V05.05 run of this
+; same source with the expansions listed, now matches: 19 statements,
+; same addresses, same words, no differences.
+
+	.MACRO	.OP21	OP,SRC,DST,OP2
+	.NTYPE	$S,SRC
+	.NTYPE	$D,DST
+	; Work on low word.
+	.IF EQ <$S/10>-1
+	  .IF EQ <$D/10>-1
+	    OP  2 SRC,2 DST
+	  .IFF
+	    .IF EQ $D-37
+	      OP 2 SRC,DST+2
+	    .IFF
+	      OP 2 SRC,2+DST
+	    .ENDC
+	  .ENDC
+	.IFF
+	  .IF EQ $S-37
+	    .IF EQ <$D/10>-1
+	      OP SRC+2,2 DST
+	    .IFF
+	      .IF EQ $D-37
+	        OP SRC+2,DST+2
+	      .IFF
+	        OP SRC+2,2+DST
+	      .ENDC
+	    .ENDC
+	  .IFF
+	    .IF EQ <$D/10>-1
+	      OP 2+SRC,2 DST
+	    .IFF
+	      .IF EQ $D-37
+	        OP 2+SRC,DST+2
+	      .IFF
+	        OP 2+SRC,2+DST
+	      .ENDC
+	    .ENDC
+	  .ENDC
+	.ENDC
+	; Carry over to high word, if we have an OP.
+	.IF NB OP2
+	OP2 DST
+	.ENDC
+	; Do high word.
+	OP SRC,DST
+	.ENDM .OP21
+	.MACRO	.OP22	DST,?SKP
+	.NTYPE	$D,DST
+	BNE	SKP		; If high is non-zero, we are done.
+	.IF EQ  <$D/10>-1
+	  TST	2 DST
+	.IFF
+	  .IF EQ	$D-37
+	    TST	DST+2
+	  .IFF
+	    TST	2+DST
+	  .ENDC
+	.ENDC
+	CLN			; If we get here, we are not negative.
+SKP:
+	243			; CL[VC]
+	.ENDM	.OP22
+	.MACRO	MOVL	SRC,DST,FLG	; N flags ok.
+	.MCALL	.OP21
+	.OP21	MOV,SRC,DST
+	.IF B FLG
+	.MCALL	.OP22			; If FLG, Z is also ok.
+	.OP22	DST
+	.ENDC
+	.ENDM	MOVL
+	.MACRO	SUBL	SRC,DST,FLG		; N flags ok.
+	.MCALL	.OP21
+	.OP21	SUB,SRC,DST,SBC
+	.IF B	FLG				; If B FLG, then Z is ok.
+	.MCALL	.OP22
+	.OP22	DST
+	.ENDC
+	.ENDM	SUBL
+
+	.PSECT	CODE,I,RW
+DST:	.BLKW	2
+SRC:	.BLKW	2
+	MOVL	R0,DST
+	MOVL	SRC,DST
+	SUBL	SRC,DST
+	.END

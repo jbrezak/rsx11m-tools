@@ -1,0 +1,17 @@
+	.TITLE	MAIN
+	.IDENT	/V1.0  /
+; DEC C's startup (C$MAIN) calls MAIN in DEC's convention: SP -> return, result slot, argc, argv.
+; GCC code compiled with rsxcc.py --dec-main defines G$MAIN instead, in GCC's convention (SP -> return,
+; argc, argv; result in R0).  This shim converts, and stores the result in the slot.
+	.PSECT	$CODEI,RO,I,LCL,REL,CON
+	.GLOBL	MAIN,G$MAIN
+MAIN::
+	MOV	R0,-(SP)		; DEC's callee keeps R0
+	MOV	8.(SP),-(SP)		; argv
+	MOV	8.(SP),-(SP)		; argc
+	JSR	PC,G$MAIN
+	CMP	(SP)+,(SP)+
+	MOV	R0,4(SP)		; the result slot
+	MOV	(SP)+,R0
+	RETURN
+	.END

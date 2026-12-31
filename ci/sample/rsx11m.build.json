@@ -1,0 +1,24 @@
+{
+  "targets": [
+    {
+      "name": "ghsample",
+      "remoteRoot": "SY:[GHSAMPL]",
+      "tests": [
+        {
+          "name": "hello",
+          "command": "run hello",
+          "expect": "HELLO FROM THE TOOLCHAIN RELEASE",
+          "failIf": "TKB|INS --|trap four|terminated",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "hello_c",
+          "command": "run hellc",
+          "expect": "HELLO FROM C ON THE TOOLCHAIN RELEASE",
+          "failIf": "TKB|INS --|trap four|terminated",
+          "timeoutMs": 60000
+        }
+      ]
+    }
+  ]
+}

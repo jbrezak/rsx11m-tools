@@ -1,0 +1,57 @@
+--- a/gcc/config/pdp11/pdp11.h
++++ b/gcc/config/pdp11/pdp11.h
+@@ -49,8 +49,21 @@
+     }						\
+   while (0)
+ 
++/* DWARF 4 debug information.  There is no GNU as behind this port: the output goes to rsxcc.py, which keeps every
++   debug record as a ;@DW comment in the MACRO-11 source (so the listing carries it) and rebuilds the sections on the
++   host.  GCC therefore writes the whole line program itself (no .loc/.file) and no .eh_frame.  The addresses are 16 bits
++   wide; section offsets stay 32 bits (DWARF32).  */
+ #undef PREFERRED_DEBUGGING_TYPE
+-#define PREFERRED_DEBUGGING_TYPE NO_DEBUG
++#define PREFERRED_DEBUGGING_TYPE DWARF2_DEBUG
++#define DWARF2_DEBUGGING_INFO 1
++#define DWARF2_ASM_LINE_DEBUG_INFO 0
++#define DWARF_VERSION_DEFAULT 4
++#define DWARF2_ADDR_SIZE 2
++/* At entry the return address is the word at the top of the stack, so the CFA (the caller's SP after the return) is
++   SP+2.  The return column is the PC.  */
++#define INCOMING_RETURN_ADDR_RTX gen_rtx_MEM (Pmode, stack_pointer_rtx)
++#define INCOMING_FRAME_SP_OFFSET 2
++#define DWARF_FRAME_RETURN_COLUMN 7
+ 
+ #define TARGET_40_PLUS		(TARGET_40 || TARGET_45)
+ #define TARGET_10		(! TARGET_40_PLUS)
+--- a/gcc/config/pdp11/pdp11.cc
++++ b/gcc/config/pdp11/pdp11.cc
+@@ -938,6 +938,29 @@
+ static bool
+ pdp11_assemble_integer (rtx x, unsigned int size, int aligned_p)
+ {
++  /* Debug sections (DWARF): data of any size and alignment, as .byte/.word/.long/.quad with the value or symbol
++     expression as GCC has it.  rsxcc.py keeps these lines as ;@DW comments; they are never assembled, so no
++     little- or middle-endian splitting of a long is wanted here.  */
++  if (in_section && (in_section->common.flags & SECTION_DEBUG))
++    {
++      const char *op = size == 1 ? "\t.byte\t" : size == 2 ? "\t.word\t" : size == 4 ? "\t.long\t"
++		       : size == 8 ? "\t.quad\t" : NULL;
++      if (op)
++	{
++	  fputs (op, asm_out_file);
++	  if (CONST_INT_P (x))	/* decimal, as the rest of the DWARF text is: not the port's octal */
++	    {
++	      unsigned HOST_WIDE_INT v = INTVAL (x);
++	      if (size < 8)
++		v &= (HOST_WIDE_INT_1U << (size * 8)) - 1;
++	      fprintf (asm_out_file, HOST_WIDE_INT_PRINT_UNSIGNED, v);
++	    }
++	  else
++	    output_addr_const_pdp11 (asm_out_file, x);
++	  /* no newline: dwarf2asm ends the line itself (after the -fverbose-asm comment, if any) */
++	  return true;
++	}
++    }
+   if (aligned_p)
+     switch (size)
+       {

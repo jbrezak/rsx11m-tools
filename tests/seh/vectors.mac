@@ -1,0 +1,37 @@
+	.TITLE	VECTORS
+; The vectors imitate what the RSX executive does for a task with an SST vector table (RSX.VT): TRAP and EMT get the
+; operand times 2 pushed under PC and PS; the others leave just PC and PS; each goes through its table entry.
+	.GLOBL	RSX.VT
+	.ASECT
+	.=4
+	.WORD	V.ODD,340
+	.=10
+	.WORD	V.ILL,340
+	.=14
+	.WORD	V.BPT,340
+	.=20
+	.WORD	V.IOT,340
+	.=30
+	.WORD	V.EMT,340
+	.=34
+	.WORD	V.TRP,340
+	.PSECT	$CODEI,RO,I,LCL,REL,CON
+V.ODD:	JMP	@RSX.VT+0
+V.BPT:	JMP	@RSX.VT+4
+V.IOT:	JMP	@RSX.VT+6
+V.ILL:	JMP	@RSX.VT+10
+V.EMT:	MOV	RSX.VT+12,ENT
+	BR	OPER
+V.TRP:	MOV	RSX.VT+14,ENT
+OPER:	MOV	R1,-(SP)		; [R1][PC][PS] -> find the instruction's low byte
+	MOV	2(SP),R1
+	MOVB	-2(R1),R1
+	BIC	#177400,R1
+	ASL	R1
+	MOV	R1,OPV
+	MOV	(SP)+,R1
+	MOV	(SP),-(SP)		; [PC][PC][PS]
+	MOV	OPV,(SP)		; [operand*2][PC][PS]
+	JMP	@ENT
+OPV:	.WORD	0
+ENT:	.WORD	0

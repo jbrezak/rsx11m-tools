@@ -1,0 +1,9 @@
+	.TITLE	BARE
+; Bare-metal start for the simh host tests: stack, call MAIN, halt with its result in R0.
+	.PSECT	$CODEI,RO,I,LCL,REL,CON
+	.GLOBL	START,MAIN
+START:	MOV	#157000,SP
+	JSR	PC,MAIN
+	HALT
+	BR	.-2
+	.END	START

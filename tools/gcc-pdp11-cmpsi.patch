@@ -1,0 +1,102 @@
+--- a/gcc/config/pdp11/pdp11.md	2026-12-24 17:21:05
++++ b/gcc/config/pdp11/pdp11.md	2026-12-24 17:21:05
+@@ -79,6 +79,7 @@
+ (define_mode_iterator HSint [HI SI])
+ (define_mode_iterator QHSint [QI HI SI])
+ (define_mode_iterator QHSDint [QI HI SI DI])
++(define_mode_iterator QHint [QI HI])
+ 
+ (define_code_iterator SHF [ashift ashiftrt lshiftrt])
+ 
+@@ -246,77 +247,9 @@
+    cmp<PDPint:isfx>\t%0,%1"
+   [(set_attr "length" "2,2,4,4,4,6")])
+ 
+-;; Two word compare
+-(define_insn "cmpsi"
+-  [(set (reg:CC CC_REGNUM)
+-	(compare:CC (match_operand:SI 0 "general_operand" "rDQi")
+-		    (match_operand:SI 1 "general_operand" "rDQi")))]
+-  ""
+-{
+-  rtx inops[2];
+-  rtx exops[2][2];
+-  rtx lb[1];
+-  
+-  inops[0] = operands[0];
+-  inops[1] = operands[1];
+-  pdp11_expand_operands (inops, exops, 2, 2, NULL, big);
+-  lb[0] = gen_label_rtx ();
+-  
+-  if (CONST_INT_P (exops[0][1]) && INTVAL (exops[0][1]) == 0)
+-   output_asm_insn ("tst\t%0", exops[0]);
+-  else
+-   output_asm_insn ("cmp\t%0,%1", exops[0]);
+-  output_asm_insn ("bne\t%l0", lb);
+-  if (CONST_INT_P (exops[1][1]) && INTVAL (exops[1][1]) == 0)
+-   output_asm_insn ("tst\t%0", exops[1]);
+-  else
+-   output_asm_insn ("cmp\t%0,%1", exops[1]);
+-  output_asm_label (lb[0]);
+-  fputs (":\n", asm_out_file);
+-
+-  return "";
+-}
+-  [(set (attr "length")
+-	(symbol_ref "pdp11_cmp_length (operands, 2)"))
+-   (set_attr "base_cost" "0")])
+-
+-;; Four word compare
+-(define_insn "cmpdi"
+-  [(set (reg:CC CC_REGNUM)
+-	(compare:CC (match_operand:DI 0 "general_operand" "rDQi")
+-		    (match_operand:DI 1 "general_operand" "rDQi")))]
+-  ""
+-{
+-  rtx inops[4];
+-  rtx exops[4][2];
+-  rtx lb[1];
+-  int i;
+-  
+-  inops[0] = operands[0];
+-  inops[1] = operands[1];
+-  pdp11_expand_operands (inops, exops, 2, 4, NULL, big);
+-  lb[0] = gen_label_rtx ();
+-
+-  for (i = 0; i < 3; i++)
+-    {
+-      if (CONST_INT_P (exops[i][1]) && INTVAL (exops[i][1]) == 0)
+-        output_asm_insn ("tst\t%0", exops[i]);
+-      else
+-        output_asm_insn ("cmp\t%0,%1", exops[i]);
+-       output_asm_insn ("bne\t%l0", lb);
+-     }
+-  if (CONST_INT_P (exops[3][1]) && INTVAL (exops[3][1]) == 0)
+-   output_asm_insn ("tst\t%0", exops[3]);
+-  else
+-   output_asm_insn ("cmp\t%0,%1", exops[3]);
+-  output_asm_label (lb[0]);
+-   fputs (":\n", asm_out_file);
+-
+-  return "";
+-}
+-  [(set (attr "length")
+-	(symbol_ref "pdp11_cmp_length (operands, 2)"))
+-   (set_attr "base_cost" "0")])
++;; rsx11m-tools: no SImode or DImode compare insn.  The two- and four-word compares (cmp the high words, bne, cmp the next
++;; words) set the signed condition codes from the low words when the high words are equal, so a signed `long x < 0`
++;; was true for 100000.  Without them GCC compares a wide integer by parts (high words signed, the rest unsigned).
+ 
+ ;; sob instruction
+ ;;
+@@ -437,8 +370,8 @@
+ (define_insn_and_split "cbranch<mode>4"
+   [(set (pc)
+ 	(if_then_else (match_operator 0 "ordered_comparison_operator"
+-		       [(match_operand:QHSDint 1 "general_operand" "g")
+-			(match_operand:QHSDint 2 "general_operand" "g")])
++		       [(match_operand:QHint 1 "general_operand" "g")
++			(match_operand:QHint 2 "general_operand" "g")])
+ 		      (label_ref (match_operand 3 "" ""))
+ 		      (pc)))]
+   ""

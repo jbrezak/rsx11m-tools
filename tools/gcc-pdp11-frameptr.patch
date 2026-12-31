@@ -1,0 +1,31 @@
+--- a/gcc/config/pdp11/pdp11.cc	2026-12-24 20:59:29
++++ b/gcc/config/pdp11/pdp11.cc	2026-12-24 20:59:29
+@@ -232,6 +232,9 @@
+ #undef  TARGET_LRA_P
+ #define TARGET_LRA_P pdp11_lra_p
+ 
++#undef  TARGET_FRAME_POINTER_REQUIRED
++#define TARGET_FRAME_POINTER_REQUIRED pdp11_frame_pointer_required
++
+ #undef  TARGET_LEGITIMATE_ADDRESS_P
+ #define TARGET_LEGITIMATE_ADDRESS_P pdp11_legitimate_address_p
+ 
+@@ -952,7 +955,18 @@
+       }
+   return default_assemble_integer (x, size, aligned_p);
+ }
++
++
++/* A call pushes its arguments and the pops may be deferred, so SP moves between the insns of a function.  Reload
++   addresses incoming arguments from SP when it can, with the offset it had before a push, and loses track of the
++   pending pushes (Scene::draw at -Os read the wrong word).  Functions that make calls take their arguments from the
++   frame pointer instead.  */
+ 
++static bool
++pdp11_frame_pointer_required (void)
++{
++  return !crtl->is_leaf;
++}
+ 
+ static bool
+ pdp11_lra_p (void)

@@ -1,0 +1,16 @@
+# GCC 16.2 pdp11: an empty string literal came out as a bare .asciz (the trailing NUL was split off, leaving nothing), which
+# MACRO-11 assembles to no byte at all, so "" read the bytes that follow it.  A lone NUL now stays .ascii <0>.
+# Found by the C4 resolver test (tests/cxx/c4_net.cpp).  Apply with patch -p1 in the GCC source directory.
+--- a/gcc/config/pdp11/pdp11.cc	2026-12-28 09:39:27
++++ b/gcc/config/pdp11/pdp11.cc	2026-12-28 09:39:27
+@@ -757,7 +757,9 @@
+ 
+   if (TARGET_DEC_ASM)
+     {
+-      if (p[size - 1] == '\0')
++      /* A lone NUL (the empty string literal) stays .ascii <0>: .asciz
++	 with nothing after it assembles to no byte at all.  */
++      if (size > 1 && p[size - 1] == '\0')
+ 	{
+ 	  pseudo = "\t.asciz\t";
+ 	  size--;

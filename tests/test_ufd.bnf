@@ -1,0 +1,33 @@
+; UFD command line parser (RSX-11M)
+; From RSX-11M+ I/O Operations manual, Section 7.6.1
+;
+; Command line format:
+;   UFD DK0:LABEL[201,202] /ALLOC=100./PRO=[RWED,RWED,RWE,R]
+;
+; Note: parsed with blank-suppress option (blanks between tokens ignored).
+; The manual's state table uses SSTRNG for the label; we use <rad50>.
+; The option list uses a loop in the manual; the generator produces an
+; equivalent recursive subexpression.
+
+<ufd_command>  ::= "UFD" <device> <label_part> <uic_part> <opt_list>
+
+; --- Device: two-letter name, optional unit number, colon ---
+<device>       ::= <letter> <letter> <unit_part> ":"
+<unit_part>    ::= <digit_seq> | <empty>
+
+; --- Optional volume label (RAD50 alphanumeric string) ---
+<label_part>   ::= <rad50> | <empty>
+
+; --- UIC in [group,member] form (wraps the UIC subexpression) ---
+<uic_part>     ::= <uic>
+<uic>          ::= "[" <digit_seq> "," <digit_seq> "]"
+
+; --- Option list: zero or more /SWITCH=value ---
+<opt_list>     ::= "/" <opt_name> <opt_list> | <empty>
+
+<opt_name>     ::= "ALLOC" "=" <digit_seq>
+                 | "PRO" "=" "[" <prot_body> "]"
+
+; --- Protection body: R/W/E/D chars and commas in any order ---
+<prot_body>    ::= <prot_char> <prot_body> | "," <prot_body> | <empty>
+<prot_char>    ::= "R" | "W" | "E" | "D"

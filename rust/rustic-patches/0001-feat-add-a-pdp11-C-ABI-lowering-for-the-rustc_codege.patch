@@ -1,0 +1,117 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: jbrezak <jbrezak@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 01:38:32 -0800
+Subject: [PATCH 1/2] feat: add a pdp11 C-ABI lowering for the rustc_codegen_c
+ backend
+
+The C-ABI dispatch panicked on Arch::Other ("no lowering
+implemented"), which is how a custom target spec like
+pdp11-dec-rsx11m reaches the compiler.  Add callconv/pdp11.rs,
+modeled on m68k: scalars and pointers keep the ArgAbi::new
+Direct default, aggregates pass indirectly, unsized types are
+left alone.
+
+This is sound for the C backend because it emits plain C and
+delegates the actual machine ABI to the PDP-11 C compiler (xgcc
+-mdec-asm -m45 -mint16): rustc's FnAbi only drives the backend's
+value-vs-pointer decisions and C type rendering.  Register/stack
+placement, sub-word widening and struct return conventions are
+deliberately not modelled yet (RSX FFI is restricted to 16-bit
+scalars and pointers for now).
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>
+---
+ compiler/rustc_target/src/callconv/mod.rs   |  4 ++
+ compiler/rustc_target/src/callconv/pdp11.rs | 60 +++++++++++++++++++++
+ 2 files changed, 64 insertions(+)
+ create mode 100644 compiler/rustc_target/src/callconv/pdp11.rs
+
+diff --git a/compiler/rustc_target/src/callconv/mod.rs b/compiler/rustc_target/src/callconv/mod.rs
+index 6c8e0e181c4..fb3ad2d452e 100644
+--- a/compiler/rustc_target/src/callconv/mod.rs
++++ b/compiler/rustc_target/src/callconv/mod.rs
+@@ -22,6 +22,7 @@
+ mod mips64;
+ mod msp430;
+ mod nvptx64;
++mod pdp11;
+ mod powerpc;
+ mod powerpc64;
+ mod riscv;
+@@ -702,6 +703,9 @@ pub fn adjust_for_foreign_abi<C>(&mut self, cx: &C, abi: ExternAbi)
+             Arch::RiscV32 | Arch::RiscV64 => riscv::compute_abi_info(cx, self),
+             Arch::Wasm32 | Arch::Wasm64 => wasm::compute_abi_info(cx, self),
+             Arch::Bpf => bpf::compute_abi_info(cx, self),
++            // RSX-11M/PDP-11 target for the rustc_codegen_c backend
++            // (Arch::Other("pdp11") from a custom target spec).
++            Arch::Other(name) if name == "pdp11" => pdp11::compute_abi_info(cx, self),
+             arch @ (Arch::SpirV | Arch::Other(_)) => {
+                 panic!("no lowering implemented for {arch}")
+             }
+diff --git a/compiler/rustc_target/src/callconv/pdp11.rs b/compiler/rustc_target/src/callconv/pdp11.rs
+new file mode 100644
+index 00000000000..c4e3bf4b800
+--- /dev/null
++++ b/compiler/rustc_target/src/callconv/pdp11.rs
+@@ -0,0 +1,60 @@
++// PDP-11 C ABI for the rustc_codegen_c backend.
++//
++// The C backend emits plain C and delegates the actual machine ABI to the
++// PDP-11 C compiler (xgcc -mdec-asm -m45 -mint16): GCC passes all
++// arguments on the stack and returns values in registers (r0 for word
++// results).  rustc's FnAbi never describes register/stack placement
++// here - it only drives the backend's value-vs-pointer decisions and
++// C type rendering (type_of::fn_abi_to_c_type, Builder::call), so this
++// lowering keeps the ArgAbi::new defaults for scalars and pointers
++// (PassMode::Direct - "pass by value" is exactly what the generated C
++// does) and passes aggregates indirectly, like m68k.
++//
++// Handoff section 4 ("initially restrict FFI to 16-bit scalars and
++// pointers to known layouts"): sub-word integer widening (i8/u8 to the
++// ABI word) and struct return conventions are follow-up work; the R1
++// probe uses only i16/i32/usize/pointers.
++use rustc_abi::TyAbiInterface;
++
++use crate::callconv::{ArgAbi, FnAbi};
++
++fn classify_ret<Ty>(ret: &mut ArgAbi<'_, Ty>) {
++    if ret.layout.is_aggregate() {
++        ret.make_indirect();
++    }
++    // Scalars (i16/i32/usize/pointers) keep the Direct default: the C
++    // compiler implements the actual register/stack placement.
++}
++
++fn classify_arg<'a, Ty, C>(cx: &C, arg: &mut ArgAbi<'a, Ty>)
++where
++    Ty: TyAbiInterface<'a, C> + Copy,
++{
++    if !arg.layout.is_sized() {
++        // Unsized: leave the default (indirect with metadata) alone.
++        return;
++    }
++    if arg.layout.pass_indirectly_in_non_rustic_abis(cx) {
++        arg.make_indirect();
++        return;
++    }
++    if arg.layout.is_aggregate() {
++        arg.pass_by_stack_offset(None);
++    }
++}
++
++pub(crate) fn compute_abi_info<'a, Ty, C>(cx: &C, fn_abi: &mut FnAbi<'a, Ty>)
++where
++    Ty: TyAbiInterface<'a, C> + Copy,
++{
++    if !fn_abi.ret.is_ignore() {
++        classify_ret(&mut fn_abi.ret);
++    }
++
++    for arg in fn_abi.args.iter_mut() {
++        if arg.is_ignore() {
++            continue;
++        }
++        classify_arg(cx, arg);
++    }
++}
+\ No newline at end of file

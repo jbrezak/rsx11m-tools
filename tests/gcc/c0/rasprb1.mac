@@ -1,0 +1,40 @@
+	.TITLE	RASPRB1
+	.IDENT	/V1.0/
+;
+; C4 probe support: the AST routine given to IO.RAS (BQTCP 12.3.4.18: "the user parameter is pushed on the stack before the AST is
+; called, and needs to be removed by the AST routine before exiting").  It records the words on the stack at entry, counts the call,
+; sets an event flag, and removes the user parameter; if the next word is the I/O status block address (RAS.IO) that is removed too,
+; so the frame the executive built for the I/O source is told apart from the DSW.  RAS.N is the number of source words found (1 or 2).
+;
+	.MCALL	ASTX$S,SETF$S
+	.ENABL	LC
+	.GLOBL	RAS.AS,RAS.FR,RAS.CT,RAS.EF,RAS.IO,RAS.N
+
+RAS.FR::	.BLKW	8.		; the stack words at entry, top first
+RAS.CT::	.WORD	0		; AST calls
+RAS.EF::	.WORD	0		; the event flag to set
+RAS.IO::	.WORD	0		; the I/O status block address given to the QIO
+RAS.N::		.WORD	0		; source words removed by the last call
+RAS.T0::	.WORD	0		; (spare)
+
+RAS.AS::
+	MOV	R0,-(SP)
+	MOV	R1,-(SP)
+	MOV	#RAS.FR,R0
+	MOV	SP,R1
+	ADD	#4,R1
+	.REPT	8.
+	MOV	(R1)+,(R0)+
+	.ENDR
+	INC	RAS.CT
+	SETF$S	RAS.EF
+	MOV	(SP)+,R1
+	MOV	(SP)+,R0
+	TST	(SP)+			; the user parameter
+	MOV	#1,RAS.N
+	CMP	(SP),RAS.IO
+	BNE	10$
+	TST	(SP)+			; the I/O status block address
+	MOV	#2,RAS.N
+10$:	ASTX$S
+	.END

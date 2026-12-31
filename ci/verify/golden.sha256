@@ -1,0 +1,3 @@
+# SHA-256 of the assembler and linker output for ci/verify/hello.mac: the same on every system (macro11 -yus; link11 --tkb hello.tkb)
+ea40fa884f525cdf1152a91326c5908d34c0f1158cffb1ca3457f445a006dc88 hello.obj
+c67a4ed6c2c50bc8c0db9b7f23e799cfafffe0adaa457b54235cd6e5527eaab0 hello.tsk

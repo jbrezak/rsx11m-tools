@@ -1,0 +1,14 @@
+        .TITLE  UNDEF   Reference to a global that nothing defines
+        .IDENT  /V01.00/
+;
+; Used to check that the linker reports unresolved globals as an error.
+;
+        .ASECT
+        .=1000
+
+START:  JSR     PC,NOWHERE              ; NOWHERE is defined by no module
+        HALT
+
+        .GLOBL  NOWHERE
+
+        .END    START

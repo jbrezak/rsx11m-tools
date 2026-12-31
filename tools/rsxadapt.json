@@ -1,0 +1,78 @@
+{
+  "_comment": "GCC-callable adapters for SYSLIB routines (FORTRAN linkage). name = adapter symbol (<=6 chars, A-Z0-9$.), routine = SYSLIB entry, args = argument count. conv=emt entries call an executive service by EMT 377 instead (service/dpb_label/dpb; see mkadapt.py).",
+  "adapters": [
+    {
+      "name": "G$TIM",
+      "routine": "GETTIM",
+      "args": 2,
+      "c": "void GETTIM(short *buf, short *sts)"
+    },
+    {
+      "name": "G$WTQ",
+      "routine": "WTQIO",
+      "args": 7,
+      "c": "void WTQIO(short *fnc, short *lun, short *efn, short *dpb, short *iosb, short *prm, short *sts)"
+    },
+    {
+      "name": "G$QIO",
+      "routine": "QIO",
+      "args": 7,
+      "c": "void QIO(short *fnc, short *lun, short *efn, short *dpb, short *iosb, short *prm, short *sts)"
+    },
+    {
+      "name": "G$WFR",
+      "routine": "WAITFR",
+      "args": 2,
+      "c": "void WAITFR(short *efn, short *sts)"
+    },
+    {
+      "name": "G$ASN",
+      "routine": "ASNLUN",
+      "args": 4,
+      "c": "void ASNLUN(short *lun, short *dev, short *unit, short *sts)"
+    },
+    {
+      "name": "G$MRK",
+      "routine": "MARK",
+      "args": 4,
+      "c": "void MARK(short *efn, short *dur, short *units, short *sts)"
+    },
+    {
+      "name": "G$CMT",
+      "routine": "CANMT",
+      "args": 2,
+      "c": "void CANMT(short *efn, short *sts)"
+    },
+    {
+      "name": "G$CLR",
+      "routine": "CLREF",
+      "args": 2,
+      "c": "void CLREF(short *efn, short *sts)"
+    },
+    {
+      "name": "G$WFL",
+      "routine": "WFLORS",
+      "args": 3,
+      "c": "void WFLORS(short *sts, short *efn1, short *efn2)"
+    },
+    {
+      "name": "G$RDE",
+      "routine": "READEF",
+      "args": 2,
+      "c": "void READEF(short *efn, short *sts)"
+    },
+    {
+      "name": "G$GMC",
+      "routine": "GETMCR",
+      "args": 2,
+      "c": "void GETMCR(char *buf, short *sts)"
+    },
+    {
+      "name": "G$XIT",
+      "conv": "emt",
+      "service": "$EXIT (EXIT$)",
+      "dpb_label": "XITDPB",
+      "dpb": "51.,1."
+    }
+  ]
+}

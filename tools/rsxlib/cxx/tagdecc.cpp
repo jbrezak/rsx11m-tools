@@ -1,0 +1,24 @@
+// new (rsx::decc) T / delete on the "decc" heap, whatever the default heap is (rsx/new.h).  Plain forms report a lack of memory like plain
+// new does (rsx::out_of_memory: the task ends, or rsx::BadAlloc is thrown); with rsx::nothrow they return 0.  The matching delete is the
+// two-argument form, which is also what the compiler calls when the constructor throws.  A block must go back to the heap it came from.
+#include <rsx/new.h>
+#include <rsx/heap.h>
+
+typedef __SIZE_TYPE__ size_t;
+
+namespace {
+void *take(size_t n)
+{
+    if (n < 2) n = 2;
+    return deccalloc(n);
+}
+}
+
+void *operator new(size_t n, const rsx::DeccHeap &) { void *p = take(n); if (!p) rsx::out_of_memory(); return p; }
+void *operator new[](size_t n, const rsx::DeccHeap &h) { return operator new(n, h); }
+void *operator new(size_t n, const rsx::DeccHeap &, const rsx::NoThrow &) noexcept { return take(n); }
+void *operator new[](size_t n, const rsx::DeccHeap &, const rsx::NoThrow &) noexcept { return take(n); }
+void operator delete(void *p, const rsx::DeccHeap &) noexcept { if (p) deccfree(p); }
+void operator delete[](void *p, const rsx::DeccHeap &h) noexcept { operator delete(p, h); }
+void operator delete(void *p, const rsx::DeccHeap &h, const rsx::NoThrow &) noexcept { operator delete(p, h); }
+void operator delete[](void *p, const rsx::DeccHeap &h, const rsx::NoThrow &) noexcept { operator delete(p, h); }

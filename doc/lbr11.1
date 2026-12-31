@@ -1,0 +1,335 @@
+.TH LBR11 1 "2026-12-20" "lbr11" "User Commands"
+.SH NAME
+lbr11, lbr.py \- read and write RSX-11M libraries (.OLB object, .MLB macro)
+.SH SYNOPSIS
+.nf
+\fBpython3 -I src/lbr.py\fP \fIcommand\fP ...
+.sp
+\fBlbr.py list\fP \fIlibrary\fP ...
+.sp
+\fBlbr.py extract\fP [\fB-o\fP \fIdir\fP] \fIlibrary\fP [\fIname\fP ...]
+.sp
+\fBlbr.py check\fP \fIlibrary\fP ...
+.sp
+\fBlbr.py create\fP \fIlibrary\fP [\fB-m\fP \fINAME\fP=\fIFILE\fP] [\fB-P\fP] [\fIsource\fP ...]
+.sp
+\fBlbr.py create-olb\fP \fIlibrary\fP \fIobject\fP ...
+.sp
+\fBlbr.py create-uni\fP [\fB--ext\fP \fIEXT\fP] \fIlibrary\fP \fINAME\fP=\fIFILE\fP[:\fIEXT\fP] ...
+.fi
+.SH DESCRIPTION
+.B lbr.py
+reads and writes the two library formats described in chapter 10 of the
+RSX-11M Utilities Manual: object libraries (.OLB) and macro libraries
+(.MLB).
+It reads them, writes them, and reports on them.
+It does not link, and it does not modify a library in place.
+.P
+The format is a 512-byte header block, then an entry point table (EPT,
+object libraries only), then a module name table (MNT), then the
+modules.
+Module and symbol names are RAD50, three characters per 16-bit word; a
+name is two words, so six characters.
+Unused MNT entries hold 0177777 0177777, which is not legal RAD50 and
+is how a reader tells a free slot from a used one.
+.P
+Every offset the tool uses was checked against native libraries and
+against MACRO-11's own reader, src/mlb.c and src/rad50.c, rather than
+taken from the manual alone, whose figure 10-3 offsets came through the
+OCR unreadable.
+.SS Running it
+The tool reads files it did not write, and a Python process will import
+a planted
+.IR json.py
+from the script's directory.
+Run it isolated, as the synopsis shows:
+.BR \-I .
+.SH COMMANDS
+.SS list
+Prints one line per module: name, size in bytes, and the block and byte
+offset of its header.
+Accepts several libraries at once.
+.TP
+.I size
+is read from the module header, not computed by differencing
+neighbours.
+Differencing is what a naive reader does, and it is wrong on any
+library LBR did not lay out in order, because it counts the padding
+between two modules as belonging to the first one.
+.SS extract
+Writes modules out.
+With no module name given, every module in the library is written.
+The output directory is created if it does not exist.
+.TP
+Object libraries
+produce
+.IR NAME.OBJ ;
+macro libraries produce
+.IR NAME.MAC .
+.TP
+Object libraries match the module name case-insensitively.
+Macro libraries do not: the comparison is exact, and stored names are
+always upper case, so
+.IR afile1
+finds nothing in a library whose module is
+.IR AFILE1 .
+Neither reports which names it does have.
+.TP
+Every write goes to a temporary file in the destination directory and
+is then renamed, so a failure part-way through leaves the previous
+contents of
+.IR NAME
+alone rather than half a module.
+.SS check
+Decodes every module in every library and reports how many failed.
+For an object library this means parsing the formatted-binary module
+and confirming its name matches its MNT entry; for a macro library it
+means decoding the module records.
+.TP
+It then validates the container, not only the modules, because a
+library can decode every module and still be one LBR will not open:
+overlapping or out-of-range tables, a zero L$NX, an EPT/MNT running
+past the end of the file, and free-slot counts that disagree with the
+modules found.
+.TP
+Exit status is 1 if anything was reported.
+.SS create
+Builds a macro library from source.
+.TP
+.I source ...
+One module per file, named for the file's base name, truncated to six
+RAD50 characters.
+.I create
+does not check what it produced for duplicates, so two sources whose
+base names agree in their first six characters build a library that
+.I list
+and
+.I check
+then refuse to read.
+.I create-olb
+does check;
+.I create
+should too.
+.TP
+.Fl m , " " NAME=FILE
+Adds one module under an explicit name.
+Repeatable, and not checked against itself: the same
+.I NAME
+twice builds a library that cannot be read back.
+.TP
+.Fl P , " " Fl \-per-macro
+Splits each source into one module per
+.I .MACRO
+definition instead of one module per file.
+This is the shape RSX-11M macro libraries have, and it is what makes
+.I .MCALL
+resolve.
+.TP
+Modules are sorted by name, the MNT is padded out to whole blocks, and
+modules are packed back to back within a block, moving to the next
+block when one does not fit.
+A module larger than a block is not split; it runs on across whatever
+blocks it needs.
+.SS create-olb
+Builds an object library from .OBJ files produced by MACRO-11.
+.TP
+Modules are sorted by name.
+Duplicate module names and duplicate global entry points are errors
+rather than last-one-wins, because both would silently lose a symbol.
+.TP
+The EPT is filled from each module's global definitions; the MNT from
+the modules themselves.
+Both tables are allocated in multiples of 64 slots, which is what the
+manual's note about filling out to a block boundary amounts to.
+.SS create-uni
+Builds a universal library: each module holds one host file, named \fINAME\fP, with the input type \fIEXT\fP (\fB--ext\fP gives the default, the
+L$UEX word of the header).
+Used for packages (see \fBmkpkg\fP).
+The library is reproducible: with SOURCE_DATE_EPOCH set, the dates are that time in UTC.
+.SH EXIT STATUS
+.TP
+0
+Success.
+.TP
+1
+A library could not be read, a module could not be decoded, the
+container failed validation, or
+.IR check
+found something to report.
+.TP
+2
+The arguments or the input sources were not usable:
+.IR create
+had nothing to put in the library, a
+.Fl m
+argument was not
+.IR NAME=FILE ,
+or a source could not be read or split.
+.SH MAPPING TO RSX-11M LBR
+LBR is the MCR task on RSX-11M-PLUS.
+Its switches are subswitches on the output file specification, and they
+combine: one command line can create, insert and list.
+lbr.py has one job per invocation and no in-place update, so the
+mapping is not one-to-one.
+The forms below are the ones in the manual's section 10.3.2.
+.SS What lbr.py does
+.TP
+.B LBR LIB/LI
+.sp
+.B lbr.py list LIB
+The default LBR switch.
+lbr.py has no listing file; it writes to standard output.
+.TP
+.B LBR LIB/LE
+.sp
+.BR "lbr.py list LIB" " and " "lbr.py check LIB"
+LE lists modules and their entry points.
+.B list
+prints the modules only;
+.B check
+is the nearest thing to the entry-point half, but it reports whether
+modules decode rather than enumerating symbols.
+Enumerating the EPT is not exposed.
+.TP
+.B LBR LIB/FU
+.sp
+.B lbr.py check LIB
+FU gives a full module description.
+.B check
+is the closest available: it decodes each module and validates the
+container.
+It is not a substitute for FU's per-module detail.
+.TP
+.B "LBR OUT=IN/EX:MOD"
+.sp
+.BR "lbr.py extract \-o " DIR " IN MOD"
+EX reads modules out of a library.
+LBR's
+.I /EX
+writes the library's own record form,
+.IR "[2-byte length][payload]" ,
+whereas
+.B extract
+rebuilds the formatted-binary framing for an object module, so the two
+outputs differ by three bytes per record and are not byte-comparable
+without that adjustment.
+.TP
+.B "LBR OUT/CR:size:ept:mnt:OBJ=MOD1,MOD2"
+.sp
+.B lbr.py create-olb OUT MOD1.OBJ MOD2.OBJ
+CR creates a contiguous library file and initialises the header, EPT
+and MNT.
+lbr.py always creates; there is no append-to-existing.
+The
+.IR size ,
+.I ept
+and
+.I mnt
+parameters have no counterpart and are computed: 64 slots minimum,
+rounded up to a multiple of 64.
+CR allocates a fixed file size (100 blocks by default) and reports the
+remainder as free space; lbr.py allocates exactly the image it writes,
+so L$LA is the unused tail of the last block and is normally under 512.
+.TP
+.B "LBR OUT/CR:...:MAC=SRC"
+.sp
+.B lbr.py create OUT SRC...
+or, for the usual per-macro layout,
+.BR "lbr.py create \-P OUT SRC..." .
+.TP
+.B "LBR OUT/DF:TYPE"
+.sp
+no equivalent.
+The file extension decides:
+.I .OBJ
+inputs go to
+.B create-olb
+and produce an object library, macro sources go to
+.B create
+and produce a macro library.
+A library is read as one or the other from its L$TYP, and universal
+libraries are not recognised at all.
+.SS What it does not do
+Nothing in lbr.py corresponds to these.
+They all mutate an existing library, which is the one thing the tool
+cannot do: it writes a whole new file from scratch and never opens an
+existing library for update.
+.TP
+.B LBR OUT/IN:MOD=SRC
+Insert.
+.B create
+and
+.B create-olb
+build from a complete input list, so the workaround is to rebuild the
+whole library with the new module included.
+.TP
+.B LBR OUT/RP:MOD=SRC
+Replace.
+Same workaround: extract, edit, rebuild.
+.TP
+.B LBR OUT/DE:MOD
+Delete, and
+.B LBR OUT/DG:GLOBAL
+delete global.
+.TP
+.B LBR OUT/CO
+Compress.
+Physically removes logically deleted records and moves free space to
+the end of the file.
+.TP
+.B LBR OUT/SZ
+Squeeze.
+Reduces macro definitions by eliminating trailing characters.
+.TP
+.BR "LBR OUT/SS" " (selective search), " "/SP (spool), " "/MH (modify header)
+.sp
+No counterpart.
+/MH applies to universal libraries only.
+.SH NOTES
+.TP
+Universal libraries (.ULB) are not supported.
+Only L$TYP 0 (object) and 1 (macro) are recognised, and both require
+L$ID 2; anything else is reported as not a library at all.
+.TP
+Moving a library to or from RSX-11M over FTP needs block mode:
+.BR "TYPE I" " then " BLOCK .
+Without
+.B BLOCK
+the file arrives or leaves as a byte stream, and native LBR rejects it
+with
+.IR "--*FATAL*-Bad library header" .
+.B TYPE
+sets the data representation only;
+.B BLOCK
+is the server's own command for Files-11 structure, and it has to
+follow
+.B TYPE
+because the server reads the next token as the type.
+.B STRU
+is accepted and ignored.
+The SMB mount is always block-structured for non-text files and is a
+usable second route.
+.TP
+L$NX is the position just past the last used byte, written VBN first.
+L$LA is the free space, written high word first \- the reverse.
+Both are checked against native libraries in test/test_write.py.
+.SH SEE ALSO
+The RSX-11M Utilities Manual, chapter 10, "Librarian Utility Program
+(LBR)": section 10.1.4 for the format, 10.3.2 for the switches.
+.PP
+.BR macro11 (1) ,
+which produces the .OBJ files
+.B create-olb
+consumes.
+.PP
+doc/lbr11-design.md and doc/lbr11-design.md in this repository, for
+what has and has not been verified against a real target.
+.SH DIAGNOSTICS
+Exceptions are reported as
+.IR "lbr: <message>"
+for a library that cannot be read, and
+.IR "create: <message>"
+or
+.IR "create-olb: <message>"
+for a build that cannot be done.
+A traceback means a bug.

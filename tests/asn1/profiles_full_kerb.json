@@ -1,0 +1,44 @@
+{
+  "select": [
+    "*"
+  ],
+  "auto": {
+    "roots": [
+      "AS-REQ",
+      "AS-REP",
+      "TGS-REQ",
+      "TGS-REP",
+      "AP-REQ",
+      "AP-REP",
+      "KRB-SAFE",
+      "KRB-SAFE-BODY",
+      "KRB-PRIV",
+      "EncKrbPrivPart",
+      "KRB-ERROR",
+      "Ticket",
+      "EncTicketPart",
+      "EncryptedData",
+      "EncASRepPart",
+      "EncTGSRepPart",
+      "Authenticator"
+    ],
+    "closure": "type",
+    "emit": {
+      "per_type_module": true,
+      "encode": true,
+      "decode": true
+    },
+    "field_policy": {
+      "constructed": "tlv_slice",
+      "sequence_of": "tlv_slice",
+      "leafs": "auto",
+      "expand": [
+        "EncryptedData",
+        "EncASRepPart",
+        "EncTGSRepPart",
+        "Authenticator"
+      ]
+    }
+  },
+  "profiles": {}
+}

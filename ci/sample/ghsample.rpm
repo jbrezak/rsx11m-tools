@@ -1,0 +1,14 @@
+-NAME
+GHSAMPLE
+Sample package built by the toolchain release CI
+-VERSION
+V0.1
+-DESCR
+; HELLO.TSK, built by the rsx11m-tools release.
+-DEP
+-FILES
+LB:[GHSAMPLE]HELLO.TSK=SY:[GHSAMPLE]HELLO.TSK(HLOTSK)
+-PREI
+        .TESTFILE LB:[000000]GHSAMPLE.DIR
+        .IF <FILERR> = 1 .EXIT
+        UFD LB:[GHSAMPLE]

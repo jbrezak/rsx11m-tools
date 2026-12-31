@@ -1,0 +1,29 @@
+; The lines test-if-err.mac is expected to flag, as "LINENO MESSAGE".
+;
+; Not a capture of a run.  LR 6.9.1 says an unlisted condition test, an
+; illegal argument and a null argument are each flagged (A), and that
+; an .ENDC or subconditional outside a block is flagged (0).  So the
+; expectation is the manual's, and a line macro11 does not flag is a
+; finding even though nothing in the run looks wrong.
+;
+; The count of flagged lines matters as much as the list, and so does
+; the exit status.  macro11 prints a diagnostic and returns 1 from
+; assemble() for a flagged line, but assemble_stack() only counts the
+; lines that returned 0, and main() exits on that count -- so a source
+; whose only errors were of that kind used to exit 0 having printed
+; ***ERROR, and a build driven by the exit status treated a failed
+; assembly as a success.  The iftests target checks this file exits 1.
+
+27 No conditional block active
+28 No conditional block active
+29 No conditional block active
+30 No conditional block active
+33 Bad .IF condition ZZ
+40 Bad .IF expression
+42 Bad .IF expression
+44 Bad .IF expression
+46 Bad .IF expression
+47 Bad .IF condition ZZ
+52 Null argument to .IF DF
+54 Null argument to .IF IDN
+56 Null argument to .IF DIF

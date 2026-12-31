@@ -1,0 +1,5 @@
+	.title	bytedf
+	.globl	VAL,BIG
+VAL=5
+BIG=777
+	.end

@@ -1,0 +1,47 @@
+# GCC 16.2 generic ext-dce pass (gcc/ext-dce.cc), surfaced by the pdp11 backend: carry_backpropagate mishandled a negative ASHIFT
+# count.  The pdp11 ASH/ASCL instructions shift right on negative counts, so that target encodes x >> K as x << -K.  When ext-dce
+# backpropagated liveness through such a shift, the count<0 case fell through to the low-bit mask, marking the LOW bits of the
+# source live when the HIGH bits were the ones actually read.  ext_dce_try_optimize_extension then stripped a zero_extend whose
+# upper bits were in fact live, replacing it with a (subreg:HI (reg:QI) 0) container view; a fused multiply read the dirty upper
+# byte and a checked u16 multiply miscompiled at -Os (None for in-range operands - R3 probe check 4, dif3 differential test).
+# The negative-count case now backpropagates as for ASHIFTRT by the negated count: source bits shifted up by the count, plus the
+# sign bit when they reach past the top.
+# NOTE: this touches a generic GCC file, not a pdp11 backend file.  The bug is latent upstream and only fires where RTL encodes
+# right shifts as negative-count ASHIFT (pdp11 does).  Apply with patch -p1 in the GCC source directory.
+--- a/gcc/ext-dce.cc
++++ b/gcc/ext-dce.cc
+@@ -595,8 +595,32 @@
+        count.  The count is handled specially.  */
+     case ASHIFT:
+       if (CONST_INT_P (XEXP (x, 1))
+-	  && UINTVAL (XEXP (x, 1)) < GET_MODE_BITSIZE (smode))
+-	return (HOST_WIDE_INT) mask >> INTVAL (XEXP (x, 1));
++	  && (INTVAL (XEXP (x, 1)) >= 0
++	      ? UINTVAL (XEXP (x, 1)) < GET_MODE_BITSIZE (smode)
++	      : -INTVAL (XEXP (x, 1)) < GET_MODE_BITSIZE (smode)))
++	{
++	  if (INTVAL (XEXP (x, 1)) < 0)
++	    {
++	      /* A negative ASHIFT count is a right shift: the pdp11
++		 ASH/ASCL instructions shift right on negative counts, so
++		 that target encodes >> K as << -K.  Backpropagate
++		 liveness as for ASHIFTRT by the negated count: live
++		 result bits come from source bits shifted up by the
++		 count, plus the sign bit when they reach past the top.
++		 Without this the count<0 case fell through to the
++		 low-bit mask below, under-approximating the source
++		 liveness and letting ext_dce_try_optimize_extension
++		 strip a zero_extend whose upper bits were in fact
++		 live (miscompiling checked arithmetic at -Os).  */
++	      HOST_WIDE_INT count = -INTVAL (XEXP (x, 1));
++	      HOST_WIDE_INT sign = 0;
++	      if (HOST_BITS_PER_WIDE_INT - clz_hwi (mask) + count
++		  > GET_MODE_BITSIZE (smode))
++		sign = HOST_WIDE_INT_1U << (GET_MODE_BITSIZE (smode) - 1);
++	      return sign | (mmask & (mask << count));
++	    }
++	  return (HOST_WIDE_INT) mask >> INTVAL (XEXP (x, 1));
++	}
+       return (HOST_WIDE_INT_UC (2) << floor_log2 (mask)) - 1;
+ 
+     /* We propagate for the shifted operand, but not the shift

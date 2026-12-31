@@ -1,0 +1,145 @@
+{
+ "os": "RSX-11M-PLUS",
+ "version": "4.6",
+ "note": "what a cross build reads from the system; one entry per file or glob, UIC directories as 6 digits",
+ "files": [
+  {
+   "from": "001001",
+   "match": "*.olb",
+   "to": "olb"
+  },
+  {
+   "from": "001001",
+   "name": "fcsfsl.tsk",
+   "to": "olb"
+  },
+  {
+   "from": "001001",
+   "name": "fcsfsl.stb",
+   "to": "olb"
+  },
+  {
+   "from": "001001",
+   "name": "dapres.tsk",
+   "to": "olb"
+  },
+  {
+   "from": "001001",
+   "name": "dapres.stb",
+   "to": "olb"
+  },
+  {
+   "from": "001001",
+   "name": "bp2sml.tsk",
+   "to": "olb"
+  },
+  {
+   "from": "001001",
+   "name": "bp2sml.stb",
+   "to": "olb"
+  },
+  {
+   "from": "001001",
+   "name": "bp2res.tsk",
+   "to": "olb"
+  },
+  {
+   "from": "001001",
+   "name": "bp2res.stb",
+   "to": "olb"
+  },
+  {
+   "from": "001001",
+   "match": "*.odl",
+   "to": "olb",
+   "check": "ascii"
+  },
+  {
+   "from": "001024",
+   "name": "rsx11m.olb",
+   "to": "olb",
+   "as": "RSX11M.OLB"
+  },
+  {
+   "from": "003054",
+   "name": "rmsres.tsk",
+   "to": "olb"
+  },
+  {
+   "from": "003054",
+   "name": "rmsres.stb",
+   "to": "olb"
+  },
+  {
+   "from": "001054",
+   "name": "ttdrv.stb",
+   "to": "olb"
+  },
+  {
+   "from": "001054",
+   "name": "rsx11m.stb",
+   "to": "olb"
+  },
+  {
+   "from": "003054",
+   "name": "rsxvec.stb",
+   "to": "olb/003054",
+   "as": "RSXVEC.STB"
+  },
+  {
+   "from": "005054",
+   "name": "rsxvec.stb",
+   "to": "olb/005054",
+   "as": "RSXVEC.STB"
+  },
+  {
+   "from": "001001",
+   "name": "odt.obj",
+   "to": "olb",
+   "upper": true,
+   "transform": "reframe-obj"
+  },
+  {
+   "from": "001001",
+   "name": "odtid.obj",
+   "to": "olb",
+   "upper": true,
+   "transform": "reframe-obj"
+  },
+  {
+   "from": "001001",
+   "match": "*.mlb",
+   "to": "mlb",
+   "upper": true,
+   "kind": "macrolib"
+  },
+  {
+   "from": "001001",
+   "match": "*.sml",
+   "to": "mlb",
+   "upper": true,
+   "kind": "macrolib"
+  },
+  {
+   "from": "001001",
+   "match": "*.b2s",
+   "to": "include/001001",
+   "upper": true,
+   "check": "ascii"
+  },
+  {
+   "from": "011010",
+   "name": "rsxmc.mac",
+   "to": "sources/011010",
+   "upper": true,
+   "check": "ascii"
+  },
+  {
+   "from": "011010",
+   "name": "ttmac.mac",
+   "to": "sources/011010",
+   "upper": true,
+   "check": "ascii"
+  }
+ ]
+}

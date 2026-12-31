@@ -1,0 +1,20 @@
+--- a/gcc/config/pdp11/pdp11.cc	2026-12-23 15:45:15
++++ b/gcc/config/pdp11/pdp11.cc	2026-12-23 15:45:15
+@@ -681,8 +681,15 @@
+ pdp11_gen_int_label (char *label, const char *prefix, int num)
+ {
+   if (TARGET_DEC_ASM)
+-    /* +1 because GCC numbers labels starting at zero.  */
+-    sprintf (label, "*%u$", num + 1);
++    /* +1 because GCC numbers labels starting at zero.  Only the code labels ("L")
++       use the numeric local form: string constants ("LC") and the other classes
++       count from zero too, so "L3" and "LC3" would both be "4$".  */
++    {
++      if (prefix[0] == 'L' && prefix[1] == 0)
++	sprintf (label, "*%u$", num + 1);
++      else
++	sprintf (label, "*%s%u$", prefix, num);
++    }
+   else
+     sprintf (label, "*%s_%u", prefix, num);
+ }

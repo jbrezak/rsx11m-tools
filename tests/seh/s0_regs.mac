@@ -1,0 +1,53 @@
+	.TITLE	S0REGS
+; R2-R5 and SP come back as they were at rsx_sj; R0 is the value.
+	.PSECT	$CODEI,RO,I,LCL,REL,CON
+	.GLOBL	MAIN,RSX.SJ,RSX.LJ
+MAIN:	MOV	#2222,R2
+	MOV	#3333,R3
+	MOV	#4444,R4
+	MOV	#5555,R5
+	MOV	#JB,-(SP)
+	JSR	PC,RSX.SJ
+	TST	(SP)+
+	TST	R0
+	BNE	10$
+	MOV	SP,SAVSP
+	CLR	R2			; clobber everything
+	CLR	R3
+	CLR	R4
+	CLR	R5
+	MOV	#1234,-(SP)		; junk below the saved SP
+	MOV	#42.,-(SP)
+	MOV	#JB,-(SP)
+	JSR	PC,RSX.LJ
+	MOV	#1,R0			; not reached
+	RTS	PC
+10$:	CMP	R0,#42.
+	BNE	90$
+	CMP	R2,#2222
+	BNE	91$
+	CMP	R3,#3333
+	BNE	92$
+	CMP	R4,#4444
+	BNE	93$
+	CMP	R5,#5555
+	BNE	94$
+	CMP	SP,SAVSP
+	BNE	95$
+	CLR	R0
+	RTS	PC
+90$:	MOV	#10.,R0
+	RTS	PC
+91$:	MOV	#12.,R0
+	RTS	PC
+92$:	MOV	#13.,R0
+	RTS	PC
+93$:	MOV	#14.,R0
+	RTS	PC
+94$:	MOV	#15.,R0
+	RTS	PC
+95$:	MOV	#16.,R0
+	RTS	PC
+JB:	.BLKW	6
+SAVSP:	.WORD	0
+	.END

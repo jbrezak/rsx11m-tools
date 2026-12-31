@@ -1,0 +1,22 @@
+#ifndef _RSX_STRING_H
+#define _RSX_STRING_H
+#ifdef __cplusplus
+extern "C" {
+#endif
+typedef unsigned int size_t;
+void *memcpy(void *d, const void *s, size_t n);
+void *memset(void *d, int c, size_t n);
+size_t strlen(const char *s);
+int memcmp(const void *a, const void *b, size_t n);
+void *memmove(void *d, const void *s, size_t n);
+int strcmp(const char *a, const char *b);
+char *strcpy(char *d, const char *s);
+char *strcat(char *d, const char *s);
+char *strchr(const char *s, int c);
+char *strrchr(const char *s, int c);
+char *strncpy(char *d, const char *s, size_t n);
+int strncmp(const char *a, const char *b, size_t n);
+#ifdef __cplusplus
+}
+#endif
+#endif

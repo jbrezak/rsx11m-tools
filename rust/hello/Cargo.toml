@@ -1,0 +1,14 @@
+[package]
+name = "rusthello"
+version = "0.1.0"
+edition = "2021"
+
+# The PoC profile: no_std, panic abort, no dependencies.
+# rustc_codegen_c is selected via the Rustic build's bootstrap.toml
+# (codegen backend), not a Cargo dependency - see rust/README.md.
+
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"

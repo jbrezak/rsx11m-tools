@@ -1,0 +1,321 @@
+.TH LINK11 1 "2026-12-22" "pclink11" "User Commands"
+.SH NAME
+link11 \- cross linker and task builder for PDP-11 programs (RT-11 LINK and RSX-11M-PLUS TKB)
+.SH SYNOPSIS
+.B link11
+[\fIoptions\fR] [\fB\-\-\fR] \fIinput-file\fR...
+.br
+.B link11 \-\-tkb
+.I command-file
+[\fIoptions\fR]
+.br
+.B link11 \-\-help
+|
+.B \-\-version
+.SH DESCRIPTION
+.B link11
+links PDP-11 object modules, object libraries and symbol files on the host.
+It has two backends.
+The default backend follows the RT-11 LINK V05.45 rules and writes a
+.B .SAV
+image (or
+.B .BIN
+or
+.BR .LDA ).
+With
+.B \-\-target=rsx11m
+it follows the RSX-11M-PLUS V4.6 Task Builder (TKB): it writes a task image
+.RB ( .TSK )
+with a label block and task header, a TKB-format memory allocation map, and
+a symbol table file
+.RB ( .STB ).
+Overlay descriptions (ODL) and TKB command files are read directly.
+.PP
+The command line is Unix style.
+Options may be written
+.BR \-oFILE ,
+.BR "\-o FILE" ,
+.B \-\-output=FILE
+or
+.BR "\-\-output FILE" .
+Short flags can be bundled
+.RB ( \-mswx ).
+.B \-\-
+ends the options.
+A leading
+.B /
+is not an option prefix, so
+.B /tmp/x.obj
+is a file name.
+Numeric values are octal, as in RT-11; use a
+.B 0x
+prefix for hexadecimal or a trailing
+.B .
+for decimal.
+.SH INPUT FILES
+Inputs are object modules
+.RB ( .OBJ ,
+DEC or macro11 form),
+native object libraries
+.RB ( .OLB ),
+and symbol files
+.RB ( .STB ).
+.PP
+A name written in RSX form,
+.IB DEV: [g,m] NAME . EXT ; VER /SWITCH \fR,
+is resolved like the cross-build tools do.
+The device is a logical name looked up as an environment variable of that name
+.RB ( LB ,
+.BR SY ,
+.BR CRYPTO$LIB ;
+upper or lower case; a list separated by
+.B :
+is searched in order).
+A numeric UIC is a subdirectory
+.RB ( [1,1]
+is
+.BR 001001 ,
+.B [5,54]
+is
+.BR 005054 ),
+and a flat directory is searched too.
+Both cases of the name and extension are tried.
+Without an extension the default is
+.BR .OBJ ;
+.B /LB
+gives
+.B .OLB
+and
+.B /SS
+gives
+.B .STB
+and makes the symbol file selective.
+.SH OPTIONS
+.SS LINK (RT-11) options
+.TP
+.BR \-o ", " \-\-output =\fIFILE\fR
+Name of the memory image file
+.RB ( /EXECUTE ).
+.TP
+.BR \-m ", " \-\-map
+Write a map file
+.RB ( /MAP ).
+.TP
+.BR \-s ", " \-\-symbol\-table
+Write a symbol table file
+.RB ( /SYMBOLTABLE ,
+.BR /STB ).
+.TP
+.BR \-x ", " \-\-no\-bitmap
+Do not emit the bit map.
+.TP
+.BR \-w ", " \-\-wide
+Wide (132 column) map.
+.TP
+.BR \-a ", " \-\-alphabetize
+List global symbols in alphabetical order.
+.TP
+.BR \-r ", " \-\-foreground
+Foreground link (flag only).
+.TP
+.BR \-t ", " \-\-transfer =\fIADDR\fR
+Starting (transfer) address.
+.TP
+.BI \-\-stack= ADDR
+Initial stack address
+.RB ( /M ).
+.TP
+.BR \-b ", " \-\-bottom =\fIADDR\fR
+Lowest address to be used.
+.TP
+.BI \-\-high= ADDR
+Highest address to be used.
+.TP
+.B \-\-bin
+Write a
+.B .BIN
+image instead of
+.BR .SAV .
+.TP
+.B \-\-lda
+Write an absolute loader
+.B .LDA
+file instead of
+.BR .SAV .
+.SS General
+.TP
+.BI \-\-target= rt11\fR|\fPrsx11m
+Allocation rules.
+The default is
+.BR rt11 .
+.TP
+.B \-\-allow\-undefined
+Exit 0 even if strong globals are undefined.
+By default the image, map and symbol table are still written for diagnosis, but
+the message is
+.BR "ERROR: undefined globals" ,
+there is no
+.B SUCCESS
+line, and the exit status is 2.
+.TP
+.BR \-v ", " \-\-verbose
+Trace the input blocks, GSD items, relocations and library modules.
+Also prints the banner, the
+.B PASS
+lines and the section and symbol summary.
+Off by default: a link prints only its diagnostics, the undefined-symbol list and the final
+.B SUCCESS
+or
+.B ERROR
+line.
+.TP
+.BI \-\-ss " FILE.STB"
+Search a symbol file like a library: only symbols that are still undefined are
+taken, as absolute values.
+.SS RSX-11M-PLUS task options (\-\-target=rsx11m)
+.TP
+.BI \-\-task= NAME
+Task name (default: the output file name).
+.TP
+.BI \-\-units= N
+Number of LUNs (default 6).
+.TP
+.B \-\-id
+Separate instruction and data space; the output is the I image followed by the D image.
+.TP
+.B \-\-da
+Task with the debugging aid.
+The ODT module
+.RB ( LB:[1,1]ODT.OBJ ,
+or
+.B ODTID.OBJ
+with
+.BR \-\-id ,
+unless an input is named
+.BR ODT* )
+gives the start address.
+Without an ODT module the linker warns and starts the task at the program transfer address.
+.TP
+.BR \-\-pr ", " \-\-ac ", " \-\-apr =\fIN\fR
+Privileged task; ancillary control processor; the first APR (0, 4 or 5, default 5).
+.TP
+.BR \-\-no\-checkpoint ", " \-\-no\-send ", " \-\-pic ", " \-\-pm ", " \-\-no\-header
+The label flags
+.BR /\-CP ,
+.BR /\-SE ,
+.BR /PI ,
+.BR /PM ,
+and
+.B /\-HD
+(no task header, for drivers and libraries).
+.TP
+.BR \-\-no\-io\-page ", " \-\-no\-fp ", " \-\-slave ", " \-\-compat
+.BR /\-IP ,
+.BR /\-FP ,
+.BR /SL ,
+.BR /CM .
+.TP
+.BR \-\-priority "=\fIN\fR, " \-\-extsk "=\fIN\fR, " \-\-par =\fINAME[:BASE:SIZE]\fR
+Priority and task extension (decimal); partition, base and size (octal).
+.TP
+.BR \-\-odtv "=\fISYM:N\fR, " \-\-tskv "=\fISYM:N\fR, " \-\-uic =\fI[G,M]\fR
+SST vectors (symbol and size in words) and the task UIC.
+.TP
+.BR \-\-ressup ", " \-\-suplib " \fIFILE[/\-SV][:APR]\fR"
+User-owned and system-owned supervisor-mode libraries.
+FILE.TSK gives the library request in the label, FILE.STB the symbols.
+.TP
+.BR \-\-libr ", " \-\-reslib ", " \-\-common ", " \-\-rescom
+Shared region and resident common requests.
+.TP
+.B \-\-cross\-reference
+Append the global cross reference to the map; implies
+.BR \-\-map .
+.TP
+.B \-\-map\-all
+List the default library modules and symbols in the map too
+.RB ( /MA ).
+.TP
+.BI \-\-dl= FILE.OLB
+The default library, searched last for what is still undefined
+(otherwise
+.B LB:[1,1]SYSLIB.OLB
+if
+.B LB
+is set).
+.TP
+.BI \-\-odl= FILE.ODL
+The overlay description
+.RB ( /MP ).
+The disk overlay tree is built and its run-time modules are taken from the system library.
+.SS Command files
+.TP
+.BI \-\-tkb= FILE
+Read a TKB indirect command file
+.RB ( .TKB
+and
+.B .CMD
+are the same).
+The first line is
+.IB tsk , map , stb = input ,...\fR;
+a line ending in
+.B ,
+continues; then a
+.B /
+line, the options, and
+.BR // .
+Options given on the command line are applied afterwards.
+.TP
+.BI \-\-tkb\-task= N
+With
+.BR \-\-tkb :
+the task N of the command file, counted from 0.
+.PP
+Many more TKB options have a long option of the same name
+.RB ( \-\-stack\-size ,
+.BR \-\-wndws ,
+.BR \-\-asg ,
+.BR \-\-gbldef ,
+.BR \-\-vsect ,
+.BR \-\-ident ,
+and so on).
+.B link11 \-\-help
+lists all of them.
+.SH EXIT STATUS
+.TP
+.B 0
+The link succeeded.
+.TP
+.B 2
+Strong globals are undefined (the outputs are still written), unless
+.B \-\-allow\-undefined
+was given.
+.TP
+.B 4
+A fatal TKB diagnostic (RSX target).
+.PP
+Other non-zero values mean a fatal error such as a missing input file.
+.SH ENVIRONMENT
+.TP
+.B LB, SY, CRYPTO$LIB, ...
+Logical names for RSX file specifications (see INPUT FILES).
+.TP
+.B LINK11_DEBUG_OVL
+If set to
+.BR 1 ,
+print the overlay autoload vectors.
+.SH FILES
+.TP
+.I doc/link11-user-guide.md
+The full option table with the LINK and TKB switches each option replaces.
+.TP
+.I doc/link11-design.md
+Overlay allocation rules and status.
+.TP
+.I doc/link11-user-guide.md
+The TKB error messages and which are implemented.
+.SH SEE ALSO
+.BR macro11 (1)
+.SH NOTES
+.B link11
+is a fork of the RT-11 LINK V05.45 C++ port (andpp/pclink11).

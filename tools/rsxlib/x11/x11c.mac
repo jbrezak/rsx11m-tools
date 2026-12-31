@@ -1,0 +1,578 @@
+; X11C.MAC -- a small C-callable X11 window for GCC programs on RSX-11M-Plus.
+; Built on X11LIB and XWLIB the way XCALC is: the window, one GC per colour, filled rectangles, ImageText8, key events.
+; The C side sees seven routines (all return a word in R0; arguments on the stack, GCC order):
+;   XCOPEN(w, h, title)      connect to DECW$DISPLAY, make a w x h window titled TITLE; 0, or the failing stage
+;   XCDEF(color, name)       color 0..9 is the X color NAME; 0 or -1
+;   XCFILL(x, y, w, h, c)    fill a rectangle with color c
+;   XCTEXT(x, y, s, c)       draw the string S (baseline y) in color c on the background color 0
+;   XCFLSH()                 the requests are written as they are made; this checks for a failed connection
+;   XCPOLL()                 next event: 0 none, 0400+char key, 01000 expose, 01400 close, -1 connection lost
+;   XCCLOS()                 destroy the window, close the connection and give LUN 1 back to TI:
+; The X11 drivers (XRECV) use LUN 1 for the connection, so XCOPEN assigns LUN 1 to TC: and XCCLOS assigns it to TI:
+; again.  Between the two nothing may print.  XREFN (10.) is set when the server sends data: wait on it.
+	.TITLE	X11C
+	.IDENT	/V0.01/
+	.LIBRARY	/LB:[1,1]BQTMAC/
+	.MCALL	.MSG, QIOW$S, ALUN$S, CLEF$S, TLON$S
+	.MCALL	DIR$
+
+	.LIBRARY	/SY:[X11]X11.MLB/
+	.MCALL	X11EV$, X11KY$, X11WM$, XWN$, XWB$
+	.MCALL	X11OPN$, X11SND$, X11SYA$, X11POL$
+	X11EV$
+	X11KY$
+	X11WM$
+	XWN$
+	XWB$
+
+TCPLUN	= 1
+TCPEFN	= 6
+TILUN	== 3
+TIEFN	== 5.
+REPLYL	= 4096.
+OUTLEN	= 512.
+NCOL	= 10.
+EVMAX	= 16.
+
+	.PSECT	XDATA,D,RW
+IOSB:	.BLKW	2
+SENDLEN:
+	.WORD	0
+ENDPT:	.BLKB	6
+DPYLEN:	.WORD	0
+DPYBUF:	.BLKB	64.
+HDESC:	.WORD	0,DPYBUF
+REPLY:	.BLKB	REPLYL
+OUTBUF:	.BLKB	OUTLEN
+STAGE:	.WORD	0
+XFAIL:	.WORD	0
+CLOSEF:	.WORD	0
+OPENF:	.WORD	0
+RSTF:	.WORD	0
+
+; XWMAIN descriptor (see XCALC).
+XWD:	.WORD	0,0			; root window (out)
+	.WORD	SENDREQ,READX		; write and read entries
+	.WORD	REPLY,REPLYL		; reply buffer and capacity
+	.WORD	0,0			; property atom (RESOURCE_MANAGER)
+	.WORD	0,0			; colormap (out)
+	.WORD	0,0			; black pixel (out)
+	.WORD	0,0			; white pixel (out)
+	.WORD	0,0			; window ID (out)
+	.WORD	0,0			; GC ID (out)
+	.WORD	0,0,0,0,0		; ID base, ID mask, next index
+	.WORD	OUTBUF,OUTLEN		; request buffer and size
+	.WORD	XWNDEL			; flags: WM_DELETE_WINDOW
+	.WORD	RESNAM,RESCLS		; instance and class names
+	.WORD	TITLE,13.		; WM_NAME
+	.WORD	COMMAND,6.		; WM_COMMAND
+	.WORD	0,0			; WM_CLIENT_MACHINE (none)
+	.WORD	80.,60.,450.,360.,0	; x, y, width, height, border
+	.WORD	XHPMIN!XHPMAX!XHPBAS	; size-hint flags
+	.WORD	450.,360.,450.,360.	; minimum and maximum size
+	.WORD	0,0,450.,360.		; resize increments and base size
+	.WORD	XMSKEX!XMSKKEY,0	; event mask: Expose and KeyPress
+	.WORD	REPLY,0			; setup reply (length out)
+	.BLKW	<XWDFNM-XWDQRY>/2	; frame internals, keycode range
+	.WORD	FONTNM,FONTNL		; font name
+	.BLKW	<XWDSIZ-XWDFNM-4>/2	; font ID (out)
+	.IF	NE,<.-XWD-XWDSIZ>
+	.ERROR	; XWD size does not match XWDSIZ
+	.ENDC
+WINL	= XWD+XWDWIN
+WINH	= WINL+2
+GCL	= XWD+XWDGC
+GCH	= GCL+2
+FONTL	= XWD+XWDFNT
+FONTH	= FONTL+2
+KEYMIN	= XWD+XWDKMN
+KEYMAX	= XWD+XWDKMX
+XWBLK:	.BLKW	XB.SIZ/2
+KGB:	.BLKB	2
+	.WORD	0
+	.WORD	REPLY,REPLYL		; X11KGT block: first keycode, count, buffer, size
+KEYCODE:
+	.BLKB	248.
+COLGC:	.BLKW	NCOL*2			; GC ID of each color (low, high)
+COLPIX:	.BLKW	NCOL*2			; its pixel
+GCBLK:	.BLKW	16.			; the X11GCC parameter block
+RCT:	.BLKW	4			; one rectangle
+FPRM:	.BLKW	6			; PolyFillRectangle: drawable (2), GC (2), rectangles pointer, count
+TPRM:	.BLKW	8.			; ImageText8: drawable (2), GC (2), x, y, count, text pointer
+EVQ:	.BLKW	EVMAX			; events for the C side
+EVN:	.WORD	0
+EVHD:	.WORD	0
+EVTL:	.WORD	0
+NAMEP:	.WORD	0
+NAMEL:	.WORD	0
+FONTNM:	.ASCII	/fixed/
+FONTNL	=.-FONTNM
+	.EVEN
+
+	.PSECT	XTEXT,D,RO
+RESNAM:	.ASCIZ	/stackpp/
+RESCLS:	.ASCIZ	/Stackpp/
+	.EVEN
+DPYNAM:	.ASCII	/DECW$DISPLAY/
+DPNML	=.-DPYNAM
+	.EVEN
+SETUP:	.BYTE	'l,0,11.,0,0,0,0,0,0,0,0,0
+TITLE:	.ASCII	/RSX-11M STACK++/
+COMMAND:
+	.ASCII	/STACK++/
+	.BYTE	0
+	.EVEN
+
+	.PSECT	XCODE,I,RO
+; C entries.  GCC order: first argument at 2(SP) on entry; R2-R5 are the callee's to keep.
+; XCOPEN(w, h, title)
+XCOPEN::
+	MOV	R5,-(SP)
+	MOV	R4,-(SP)
+	MOV	R3,-(SP)
+	MOV	R2,-(SP)
+	MOV	10.(SP),R0		; w
+	MOV	R0,XWD+XWDW
+	MOV	R0,XWD+XWDMNW
+	MOV	R0,XWD+XWDMXW
+	MOV	R0,XWD+XWDBW
+	MOV	12.(SP),R0		; h
+	MOV	R0,XWD+XWDH
+	MOV	R0,XWD+XWDMNH
+	MOV	R0,XWD+XWDMXH
+	MOV	R0,XWD+XWDBH
+	CLR	CLOSEF
+	CLR	RSTF
+	CLR	XFAIL
+	CLR	EVN
+	CLR	EVHD
+	CLR	EVTL
+	JSR	PC,OPENIT
+	BCS	10$
+	CLR	R0
+	BR	90$
+10$:
+	QIOW$S	#IO.CLN,#TCPLUN,#TCPEFN,,#IOSB
+	ALUN$S	#TCPLUN,#"TI,#0		; the open failed: LUN 1 is the terminal again for the caller's message
+	MOV	STAGE,R0
+	BNE	90$
+	MOV	#1,R0
+90$:
+	MOV	(SP)+,R2
+	MOV	(SP)+,R3
+	MOV	(SP)+,R4
+	MOV	(SP)+,R5
+	RTS	PC
+
+; XCDEF(color, name)
+XCDEF::
+	MOV	R5,-(SP)
+	MOV	R4,-(SP)
+	MOV	R3,-(SP)
+	MOV	R2,-(SP)
+	MOV	10.(SP),R0
+	CMP	R0,#NCOL
+	BHIS	80$
+	MOV	12.(SP),NAMEP
+	JSR	PC,DEFCOL
+	BCS	80$
+	CLR	R0
+	BR	90$
+80$:
+	MOV	#-1,R0
+90$:
+	MOV	(SP)+,R2
+	MOV	(SP)+,R3
+	MOV	(SP)+,R4
+	MOV	(SP)+,R5
+	RTS	PC
+
+; XCFILL(x, y, w, h, c)
+XCFILL::
+	MOV	R5,-(SP)
+	MOV	R4,-(SP)
+	MOV	R3,-(SP)
+	MOV	R2,-(SP)
+	MOV	10.(SP),RCT
+	MOV	12.(SP),RCT+2
+	MOV	14.(SP),RCT+4
+	MOV	16.(SP),RCT+6
+	MOV	18.(SP),R0		; c
+	JSR	PC,COLOFS		; R0 = byte offset into COLGC, C set when out of range
+	BCS	80$
+	MOV	WINL,FPRM
+	MOV	WINH,FPRM+2
+	MOV	COLGC(R0),FPRM+4
+	MOV	COLGC+2(R0),FPRM+6
+	MOV	#RCT,FPRM+8.
+	MOV	#1,FPRM+10.
+	MOV	#OUTBUF,R0
+	MOV	#FPRM,R1
+	CLR	R2
+	CALL	XPFREC
+	JSR	PC,SENDREQ
+	BCS	80$
+	CLR	R0
+	BR	90$
+80$:
+	MOV	#-1,R0
+90$:
+	MOV	(SP)+,R2
+	MOV	(SP)+,R3
+	MOV	(SP)+,R4
+	MOV	(SP)+,R5
+	RTS	PC
+
+; XCTEXT(x, y, s, c)
+XCTEXT::
+	MOV	R5,-(SP)
+	MOV	R4,-(SP)
+	MOV	R3,-(SP)
+	MOV	R2,-(SP)
+	MOV	10.(SP),TPRM+8.		; x
+	MOV	12.(SP),TPRM+10.	; y
+	MOV	14.(SP),R1		; s
+	MOV	R1,TPRM+14.
+	CLR	R2
+10$:
+	TSTB	(R1)+
+	BEQ	20$
+	INC	R2
+	BR	10$
+20$:
+	CMP	R2,#255.
+	BLOS	25$
+	MOV	#255.,R2
+25$:
+	MOV	R2,TPRM+12.
+	MOV	16.(SP),R0		; c
+	JSR	PC,COLOFS
+	BCS	80$
+	MOV	WINL,TPRM
+	MOV	WINH,TPRM+2
+	MOV	COLGC(R0),TPRM+4
+	MOV	COLGC+2(R0),TPRM+6
+	MOV	#OUTBUF,R0
+	MOV	#TPRM,R1
+	CLR	R2
+	CALL	XIMTXT
+	JSR	PC,SENDREQ
+	BCS	80$
+	CLR	R0
+	BR	90$
+80$:
+	MOV	#-1,R0
+90$:
+	MOV	(SP)+,R2
+	MOV	(SP)+,R3
+	MOV	(SP)+,R4
+	MOV	(SP)+,R5
+	RTS	PC
+
+; XCFLSH()
+XCFLSH::
+	TST	XFAIL
+	BEQ	10$
+	MOV	#-1,R0
+	RTS	PC
+10$:
+	CLR	R0
+	RTS	PC
+
+; XCPOLL(): drain what the server sent, then hand out one queued event
+XCPOLL::
+	MOV	R5,-(SP)
+	MOV	R4,-(SP)
+	MOV	R3,-(SP)
+	MOV	R2,-(SP)
+	TST	RSTF			; the receiver starts at the first poll: colours are read synchronously before it
+	BNE	10$
+	JSR	PC,SYNCX
+	BCS	80$
+	CALL	XRSTRT
+	BCS	80$
+	INC	RSTF
+10$:
+	JSR	PC,POLLX
+	BCS	80$
+	TST	CLOSEF
+	BEQ	20$
+	JSR	PC,QCLOSE
+20$:
+	TST	EVN
+	BEQ	70$
+	MOV	EVHD,R1
+	MOV	EVQ(R1),R0
+	ADD	#2,R1
+	CMP	R1,#EVMAX*2
+	BLO	30$
+	CLR	R1
+30$:
+	MOV	R1,EVHD
+	DEC	EVN
+	BR	90$
+70$:
+	CLR	R0
+	BR	90$
+80$:
+	MOV	#-1,R0
+90$:
+	MOV	(SP)+,R2
+	MOV	(SP)+,R3
+	MOV	(SP)+,R4
+	MOV	(SP)+,R5
+	RTS	PC
+
+; XCCLOS()
+XCCLOS::
+	MOV	R5,-(SP)
+	MOV	R4,-(SP)
+	MOV	R3,-(SP)
+	MOV	R2,-(SP)
+	TST	OPENF
+	BEQ	90$
+	MOV	#XWD,R0
+	CALL	XWNEND
+	QIOW$S	#IO.CLN,#TCPLUN,#TCPEFN,,#IOSB
+	ALUN$S	#TCPLUN,#"TI,#0		; LUN 1 is the terminal again
+	CLR	OPENF
+90$:
+	CLR	R0
+	MOV	(SP)+,R2
+	MOV	(SP)+,R3
+	MOV	(SP)+,R4
+	MOV	(SP)+,R5
+	RTS	PC
+
+; Close request seen once: queue one close event.
+QCLOSE:
+	TST	CLOSEF
+	BMI	90$
+	MOV	#<^O1400>,R0
+	JSR	PC,QPUT
+	MOV	#-1,CLOSEF
+90$:
+	RTS	PC
+
+; Queue R0 for the C side; drops it when the queue is full.
+QPUT:
+	CMP	EVN,#EVMAX
+	BHIS	90$
+	MOV	EVTL,R1
+	MOV	R0,EVQ(R1)
+	ADD	#2,R1
+	CMP	R1,#EVMAX*2
+	BLO	10$
+	CLR	R1
+10$:
+	MOV	R1,EVTL
+	INC	EVN
+90$:
+	RTS	PC
+
+; R0 = color number -> R0 = byte offset (4 per color); C set when out of range or not defined
+COLOFS:
+	CMP	R0,#NCOL
+	BHIS	80$
+	ASL	R0
+	ASL	R0
+	TST	COLGC(R0)
+	BNE	90$
+	TST	COLGC+2(R0)
+	BNE	90$
+80$:
+	SEC
+	RTS	PC
+90$:
+	CLC
+	RTS	PC
+
+; Connect, window and keys.  C set on failure with STAGE.
+	.ENABL	LSB
+OPENIT:
+	ALUN$S	#TILUN,#"TI
+	ALUN$S	#TCPLUN,#"TC
+	JSR	PC,OPENX
+	BCC	10$
+	JMP	90$
+10$:
+	MOV	#70.,STAGE
+	MOV	#XWD,R0
+	CALL	XWNSET
+	BCC	15$
+	MOV	R0,STAGE
+	JMP	90$
+15$:
+	MOV	#75.,STAGE
+	MOV	#XWD,R0
+	MOV	#XWBLK,R1
+	CALL	XWMPIX
+	BCC	17$
+	JMP	90$
+17$:
+	MOV	#80.,STAGE
+	MOV	#XWD,R0
+	CALL	XWNWIN
+	BCC	18$
+	MOV	R0,STAGE
+	JMP	90$
+18$:
+	MOV	#45.,STAGE
+	JSR	PC,GETKEYS
+	BCC	40$
+	JMP	90$
+40$:
+	JSR	PC,SYNCX		; events that arrived with the window are taken before the first reply is read
+	BCS	90$
+	MOV	#1,OPENF
+	CLC
+	RTS	PC
+90$:
+	SEC
+	RTS	PC
+
+; Define color R0 (the C argument, still at 12.(SP) in the caller's frame as NAMEP): X11GCC allocates the pixel and a GC
+; (foreground the pixel, background the screen's black, font the window's font).
+	.ENABL	LSB
+DEFCOL:
+	MOV	R0,-(SP)		; color number
+	ASL	R0
+	ASL	R0
+	MOV	R0,-(SP)		; byte offset
+	MOV	NAMEP,R2
+	MOV	R2,R1
+	CLR	R3
+10$:
+	TSTB	(R1)+
+	BEQ	20$
+	INC	R3
+	BR	10$
+20$:
+	TST	R3
+	BEQ	80$
+	CMP	R3,#127.
+	BHI	80$
+	MOV	R3,GCBLK+18.
+	MOV	R2,GCBLK+16.
+	MOV	XWD+XWDCMP,GCBLK
+	MOV	XWD+XWDCMP+2,GCBLK+2
+	MOV	WINL,GCBLK+4
+	MOV	WINH,GCBLK+6
+	MOV	FONTL,GCBLK+8.
+	MOV	FONTH,GCBLK+10.
+	MOV	XWD+XWDBLK,GCBLK+12.	; background: the screen's black pixel
+	MOV	XWD+XWDBLK+2,GCBLK+14.
+	MOV	#XWD+XWDIDB,GCBLK+20.
+	MOV	#GCBLK,R0
+	MOV	#XWD+XWDWR,R1
+	CALL	X11GCC
+	BCS	80$
+	MOV	(SP),R2
+	MOV	R0,COLGC(R2)
+	MOV	R1,COLGC+2(R2)
+	MOV	GCBLK+24.,COLPIX(R2)
+	MOV	GCBLK+26.,COLPIX+2(R2)
+	TST	(SP)+
+	TST	(SP)+
+	CLC
+	RTS	PC
+80$:
+	TST	(SP)+
+	TST	(SP)+
+	SEC
+	RTS	PC
+
+; Query the server key map and cache the key codes (X11KGT; events that arrive before the reply are skipped, the caller redraws).
+	.ENABL	LSB
+GETKEYS:
+	MOV	KEYMIN,R0
+	MOVB	R0,KGB
+	MOV	KEYMAX,R0
+	SUB	KEYMIN,R0
+	INC	R0
+	MOVB	R0,KGB+1
+	MOV	#KEYCODE,R0
+	MOV	KEYMAX,R1
+	SUB	KEYMIN,R1
+	INC	R1
+10$:
+	TST	R1
+	BEQ	20$
+	MOVB	#XKUNK,(R0)+
+	DEC	R1
+	BR	10$
+20$:
+	MOV	#KGB,R0
+	MOV	#XWD+XWDWR,R1
+	MOV	#KEYCB,R3
+	CALL	X11KGT
+	RTS	PC
+
+; X11KMP callback. R0:R1=first keysym, R2=keycode index. Store a key code: X11KSY of the keysym.
+	.ENABL	LSB
+KEYCB:
+	CMP	R2,#248.
+	BHIS	90$
+	MOV	R2,-(SP)
+	CALL	X11KSY
+	MOV	(SP)+,R1
+	ADD	#KEYCODE,R1
+	MOVB	R0,(R1)
+90$:
+	RTS	PC
+
+; Transport routines from the X11.MLB macros.
+	X11OPN$	OPENX,12.,XWD+XWDSLN
+	X11SYA$	SYNCX,<"X11C: X connection read failed">
+	X11POL$	POLLX,<"X11C: X connection read failed">
+READX:
+	CALLR	XRREAD
+	X11SND$	SENDREQ,SENDLEN,<"X11C: write IOSB %O got %D want %D">
+
+; Event hook: R0 = the 32-byte packet in REPLY.  Errors are counted as failures; Expose, close and keys are queued.
+EVHOOK:
+	JSR	PC,EVHK1
+	CLC				; the hook reports no failure (the queue routines leave C in any state)
+	RTS	PC
+
+	.ENABL	LSB
+EVHK1:
+	MOV	R0,R1
+	TSTB	(R1)
+	BEQ	30$
+	MOV	#XWD,R0
+	CALL	XWNEVT
+	CMP	R0,#XWAEXP
+	BEQ	40$
+	CMP	R0,#XWACLS
+	BEQ	50$
+	MOVB	REPLY,R0
+	BIC	#^C177,R0
+	CMP	R0,#XEVKPR
+	BEQ	70$
+	RTS	PC
+30$:
+	INC	XFAIL
+	RTS	PC
+40$:
+	MOV	#<^O1000>,R0
+	JMP	QPUT
+50$:
+	TST	CLOSEF
+	BNE	55$
+	INC	CLOSEF
+55$:
+	RTS	PC
+70$:
+	MOV	#REPLY,R0
+	MOV	#KEYCODE,R1
+	MOV	KEYMIN,R2
+	MOV	KEYMAX,R3
+	CALL	X11KEV
+	BCS	90$
+	BIS	#<^O400>,R0
+	JMP	QPUT
+90$:
+	RTS	PC
+
+	.END

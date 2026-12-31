@@ -1,0 +1,431 @@
+{
+  "targets": [
+    {
+      "name": "gcct",
+      "remoteRoot": "SY:[GCCT]",
+      "tests": [
+        {
+          "name": "hello",
+          "command": "run hello",
+          "expect": "GCC HELLO 20",
+          "failIf": "TKB|INS --",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "cprobe",
+          "command": "run cprobe",
+          "expect": "CPROBE: char=8 int=16 long=32",
+          "failIf": "TKB|INS --",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "ttio",
+          "command": "run ttio",
+          "expect": "done",
+          "failIf": "TKB|INS --|ttopen=-",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "stack_noregis",
+          "command": "run stack",
+          "expect": "STACK: The terminal must have ReGIS enabled",
+          "failIf": "TKB|INS --",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "dec_fileio",
+          "command": "run fileio",
+          "expect": "wrote[\\s\\S]*start 0 0[\\s\\S]*line1 alpha[\\s\\S]*seek0 0[\\s\\S]*again1 alpha[\\s\\S]*line2 beta 42[\\s\\S]*char g[\\s\\S]*again g[\\s\\S]*eof 1 1[\\s\\S]*lines 4[\\s\\S]*fwrite 10[\\s\\S]*fread 4 0123[\\s\\S]*tell 0 4[\\s\\S]*A 3 678[\\s\\S]*fread 3 012[\\s\\S]*tell 0 3[\\s\\S]*big 1 6144[\\s\\S]*pos 1 4464[\\s\\S]*sprintf 3[\\s\\S]*buf 7-x[\\s\\S]*sscanf 2 12 ab[\\s\\S]*vsprintf <5>[\\s\\S]*vsprintf long <70000\\|3\\|10000>[\\s\\S]*vprintf 70000 ok[\\s\\S]*vfprintf 65536 x[\\s\\S]*long 70000[\\s\\S]*to stdout[\\s\\S]*fputs stdout[\\s\\S]*pq[\\s\\S]*pos2 beta 42[\\s\\S]*pos2 again beta 42[\\s\\S]*rewound alpha[\\s\\S]*ferror 0[\\s\\S]*e0 0[\\s\\S]*e1 1[\\s\\S]*s1 0[\\s\\S]*e2 0[\\s\\S]*l1 alpha[\\s\\S]*e3 0[\\s\\S]*l2 alpha[\\s\\S]*rename 0[\\s\\S]*gone 1[\\s\\S]*remove 0[\\s\\S]*remove 0[\\s\\S]*missing 1[\\s\\S]*fileio done",
+          "failIf": "TKB|INS --|trap four|terminated|failed",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "dec_eofq",
+          "command": "run eofq",
+          "expect": "a feof 0[\\s\\S]*b feof 1[\\s\\S]*c seek 0 feof 1[\\s\\S]*d alpha[\\s\\S]*e feof 0[\\s\\S]*f alpha[\\s\\S]*g again -1 feof 1[\\s\\S]*h feof 0[\\s\\S]*i Z[\\s\\S]*done",
+          "failIf": "TKB|INS --|trap four|terminated",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "bqt_test7",
+          "command": "run test7",
+          "expect": "_isme for 127.0.0.1 is 1",
+          "failIf": "TKB|INS --|trap four|terminated",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "bqt_test8",
+          "command": "run test8",
+          "expect": "Port: 0 \\(-78\\)",
+          "failIf": "TKB|INS --|trap four|terminated",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "bqt_testif",
+          "command": "run testif",
+          "expect": "Routing:",
+          "failIf": "TKB|INS --|trap four|terminated",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "bqt_testc",
+          "command": "run testc",
+          "expect": "host2ip: 1",
+          "failIf": "TKB|INS --|trap four|terminated",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "ema_args",
+          "command": "run emacs/cmd=\"emacs foo.c lib:[1,1]bar.mac;3 x.y\"",
+          "expect": "Read file lib:\\[1,1\\]bar\\.mac;3 into buf BAR",
+          "failIf": "TKB|INS --|trap four|terminated",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "cxx_bringup",
+          "command": "run cxx1",
+          "expect": "1 global ctor[\\s\\S]*2 main[\\s\\S]*tri 3[\\s\\S]*quad 4[\\s\\S]*sides 7[\\s\\S]*box 42 biggest 9[\\s\\S]*v2 11,22 equal[\\s\\S]*heap quad[\\s\\S]*arr 9[\\s\\S]*3 done[\\s\\S]*4 global dtor",
+          "failIf": "TKB|INS --|trap four|terminated|pure virtual|out of memory",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "cxx_streams",
+          "command": "run cxx2",
+          "expectInput": [
+            {
+              "expect": "Name?",
+              "sendString": "The target\n"
+            },
+            {
+              "expect": "Count?",
+              "sendString": "21\n"
+            }
+          ],
+          "expect": "Hello, The target! 21 x 2 = 42[\\s\\S]*hex 2a dec -21 long 100000 -70000",
+          "failIf": "TKB|INS --|trap four|terminated",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "long_arithmetic",
+          "command": "run long1",
+          "expect": "mul 210[\\s\\S]*mulbig 300000[\\s\\S]*div 10000 rem 0[\\s\\S]*udiv 10000 urem 0[\\s\\S]*shl 86016 shr 12500[\\s\\S]*cmp 1 0[\\s\\S]*sgn 0 1 1 1[\\s\\S]*neg -100000",
+          "failIf": "TKB|INS --|trap four|terminated",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "cxx_cprobe",
+          "command": "run cprobepp",
+          "expect": "CPROBE\\+\\+: char=8 int=16 long=32[\\s\\S]*CPROBE\\+\\+: terminal=\\w+ cols=80 rows=24 ansi=(yes|no) regis=(yes|no)",
+          "failIf": "TKB|INS --|trap four|terminated|cannot attach",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "stackpp_unsupported",
+          "command": "run stackpp",
+          "expect": "STACK\\+\\+: \\w+ terminals are not supported",
+          "failIf": "TKB|INS --|trap four|terminated",
+          "timeoutMs": 60000,
+          "setupTarget": "set /vt52=ti:"
+        },
+        {
+          "name": "stackpp_vt100",
+          "setupTarget": "set /vt100=ti:",
+          "command": "run stackpp",
+          "expectInput": [
+            {
+              "expect": "ROWS",
+              "sendString": "q"
+            }
+          ],
+          "expect": "STACKLIGHT[\\s\\S]*SCORE[\\s\\S]*INCOMING",
+          "failIf": "TKB|INS --|trap four|terminated|failed",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "hello_id",
+          "command": "run helloi",
+          "expect": "GCC HELLO 20",
+          "failIf": "TKB|INS --",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "cprobe_id",
+          "command": "run cprobei",
+          "expect": "CPROBE: char=8 int=16 long=32",
+          "failIf": "TKB|INS --",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "ttio_id",
+          "command": "run ttioi",
+          "expect": "done",
+          "failIf": "TKB|INS --|ttopen=-",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "stack_noregis_id",
+          "command": "run stacki",
+          "expect": "STACK: The terminal must have ReGIS enabled",
+          "failIf": "TKB|INS --",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "cxx_bringup_id",
+          "command": "run cxx1i",
+          "expect": "1 global ctor[\\s\\S]*2 main[\\s\\S]*tri 3[\\s\\S]*quad 4[\\s\\S]*sides 7[\\s\\S]*box 42 biggest 9[\\s\\S]*v2 11,22 equal[\\s\\S]*heap quad[\\s\\S]*arr 9[\\s\\S]*3 done[\\s\\S]*4 global dtor",
+          "failIf": "TKB|INS --|trap four|terminated|pure virtual|out of memory",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "cxx_streams_id",
+          "command": "run cxx2i",
+          "expectInput": [
+            {
+              "expect": "Name?",
+              "sendString": "The target\n"
+            },
+            {
+              "expect": "Count?",
+              "sendString": "21\n"
+            }
+          ],
+          "expect": "Hello, The target! 21 x 2 = 42[\\s\\S]*hex 2a dec -21 long 100000 -70000",
+          "failIf": "TKB|INS --|trap four|terminated",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "long_arithmetic_id",
+          "command": "run long1i",
+          "expect": "mul 210[\\s\\S]*mulbig 300000[\\s\\S]*div 10000 rem 0[\\s\\S]*udiv 10000 urem 0[\\s\\S]*shl 86016 shr 12500[\\s\\S]*cmp 1 0[\\s\\S]*sgn 0 1 1 1[\\s\\S]*neg -100000",
+          "failIf": "TKB|INS --|trap four|terminated",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "cxx_cprobe_id",
+          "command": "run cprobeppi",
+          "expect": "CPROBE\\+\\+: char=8 int=16 long=32[\\s\\S]*CPROBE\\+\\+: terminal=\\w+ cols=80 rows=24 ansi=(yes|no) regis=(yes|no)",
+          "failIf": "TKB|INS --|trap four|terminated|cannot attach",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "stackpp_regis_refused",
+          "setupTarget": "set /vt100=ti:",
+          "command": "run stackpp/cmd=\"stackpp /regis\"",
+          "expect": "STACK\\+\\+: \\w+ terminals are not supported \\(/REGIS needs a ReGIS terminal",
+          "failIf": "TKB|INS --|trap four|terminated",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "stackpp_bad_switch",
+          "command": "run stackpp/cmd=\"stackpp /bogus\"",
+          "expect": "STACK\\+\\+: unknown switch /BOGUS",
+          "failIf": "TKB|INS --|trap four|terminated",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "stackpp_x11_no_display",
+          "command": "run stackpp/cmd=\"stackpp /x11\"",
+          "expect": "STACK\\+\\+: cannot open the X display",
+          "failIf": "TKB|INS --|trap four|terminated",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "cxx_overlay",
+          "command": "run ovl1",
+          "expect": "OVL: start[\\s\\S]*square 36[\\s\\S]*triangle 21[\\s\\S]*square 36[\\s\\S]*OVL: done",
+          "failIf": "TKB|INS --|trap four|terminated",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "cxx_overlay_id",
+          "command": "run ovl1i",
+          "expect": "OVL: start[\\s\\S]*square 36[\\s\\S]*triangle 21[\\s\\S]*square 36[\\s\\S]*OVL: done",
+          "failIf": "TKB|INS --|trap four|terminated",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "c0_astprb0",
+          "command": "run astprb0",
+          "expect": "ASTPRB0 done",
+          "failIf": "TKB|INS --|trap four|terminated",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "seh_sehprb1",
+          "command": "run sehprb1",
+          "expect": "SEHPRB1 done bad=0",
+          "failIf": "TKB|INS --|trap four|terminated|FAIL",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "c2_qioprb",
+          "command": "run qioprb",
+          "expect": "QIOPRB done bad=0",
+          "failIf": "TKB|INS --|trap four|terminated|FAIL",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "c3_astprb1",
+          "command": "run astprb1",
+          "expect": "ASTPRB1 done bad=0",
+          "failIf": "TKB|INS --|trap four|terminated|FAIL",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "c4_dmprb2",
+          "command": "run dmprb2",
+          "expect": "DMPRB2 done bad=0",
+          "failIf": "TKB|INS --|trap four|terminated|FAIL",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "c4_decmal1",
+          "command": "run decmal1",
+          "expect": "DECMAL done bad=0",
+          "failIf": "TKB|INS --|trap four|terminated|FAIL",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "c4_decmal2",
+          "command": "run decmal2",
+          "expect": "DECMAL done bad=0",
+          "failIf": "TKB|INS --|trap four|terminated|FAIL",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "c4_hprbb",
+          "command": "run hprbb",
+          "expect": "HEAPPRB done bad=0",
+          "failIf": "TKB|INS --|trap four|terminated|FAIL",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "c4_hprbd",
+          "command": "run hprbd",
+          "expect": "HEAPPRB done bad=0",
+          "failIf": "TKB|INS --|trap four|terminated|FAIL",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "c4_hprbs",
+          "command": "run hprbs",
+          "expect": "HEAPPRB done bad=0",
+          "failIf": "TKB|INS --|trap four|terminated|FAIL",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "c4_tagprb",
+          "command": "run tagprb",
+          "expect": "TAGPRB done bad=0",
+          "failIf": "TKB|INS --|trap four|terminated|FAIL",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "c4_newprb",
+          "command": "run newprb",
+          "expect": "NEWPRB done bad=0",
+          "failIf": "TKB|INS --|trap four|terminated|FAIL",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "e3_sstprb1",
+          "command": "run sstprb1",
+          "expect": "SSTPRB1 done bad=0",
+          "failIf": "TKB|INS --|trap four|terminated|FAIL",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "e4_xtu_flat",
+          "command": "run e4prb1",
+          "expect": "E4PRB1 done bad=0",
+          "failIf": "TKB|INS --|trap four|terminated|FAIL",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "e4_xtu_id",
+          "command": "run e4prb1i",
+          "expect": "E4PRB1 done bad=0",
+          "failIf": "TKB|INS --|trap four|terminated|FAIL",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "c4_ovx",
+          "command": "run ovx",
+          "expect": "OVX done bad=0",
+          "failIf": "TKB|INS --|trap four|terminated|FAIL",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "c4_dmprb2i",
+          "command": "run dmprb2i",
+          "expect": "DMPRB2 done bad=0",
+          "failIf": "TKB|INS --|trap four|terminated|FAIL",
+          "timeoutMs": 60000
+        },
+        {
+          "name": "c4_netprb1",
+          "command": "run netprb1",
+          "expect": "NETPRB1 done bad=0",
+          "failIf": "TKB|INS --|trap four|terminated|FAIL",
+          "timeoutMs": 90000
+        },
+        {
+          "name": "c4_udpprb2",
+          "command": "run udpprb2",
+          "expect": "UDPPRB2 done bad=0",
+          "failIf": "TKB|INS --|trap four|terminated|VIOLATION",
+          "timeoutMs": 120000
+        },
+        {
+          "name": "c4_rasprb1",
+          "command": "run rasprb1",
+          "expect": "RASPRB1 done bad=0",
+          "failIf": "TKB|INS --|trap four|terminated|VIOLATION",
+          "timeoutMs": 120000
+        },
+        {
+          "name": "c4_rasprb2",
+          "command": "run rasprb2",
+          "expect": "RASPRB2 done bad=0",
+          "failIf": "TKB|INS --|trap four|terminated|VIOLATION",
+          "timeoutMs": 120000
+        },
+        {
+          "name": "c3_astlat1",
+          "command": "run astlat1",
+          "expect": "ASTLAT1 done bad=0",
+          "failIf": "TKB|INS --|trap four|terminated|VIOLATION",
+          "timeoutMs": 300000
+        },
+        {
+          "name": "c3_lamprb1",
+          "command": "run lamprb1",
+          "expect": "LAMPRB1 done bad=0",
+          "failIf": "TKB|INS --|trap four|terminated|VIOLATION",
+          "timeoutMs": 180000
+        },
+        {
+          "name": "c4_udpprb1",
+          "command": "run udpprb1",
+          "expect": "UDPPRB1 done bad=0",
+          "failIf": "TKB|INS --|trap four|terminated|FAIL",
+          "timeoutMs": 120000
+        },
+        {
+          "name": "c4_srvprb1",
+          "command": "run srvprb1",
+          "expect": "SRVPRB1 done bad=0",
+          "failIf": "TKB|INS --|trap four|terminated|FAIL",
+          "timeoutMs": 120000
+        },
+        {
+          "name": "c4_resprb1",
+          "command": "run resprb1",
+          "expect": "RESPRB1 done bad=0",
+          "failIf": "TKB|INS --|trap four|terminated|FAIL",
+          "timeoutMs": 120000
+        }
+      ]
+    }
+  ]
+}

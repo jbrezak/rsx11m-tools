@@ -1,0 +1,21 @@
+	.TITLE	RSXFATAL
+	.IDENT	/V1.0/
+; rsx_fatal(code): the default for a task that has no handler of its own: say so on TI: and exit.  It is a separate
+; module so that a task (or a test) that supplies its own rsx_fatal does not pull this one from the library, and it stands apart from
+; rsx_si (rsxinit.mac) so that a task that has no SST handling does not pull the vector table and the dispatcher.
+	.MCALL	QIOW$S, EXIT$S
+	.GLOBL	RSX.FA
+	.PSECT	$CODEI,RO,I,LCL,REL,CON
+RSX.FA:	MOV	2(SP),R1		; code (1-8): one digit in the message
+	ADD	#'0,R1
+	MOVB	R1,DIG
+	QIOW$S	#IO.WVB,#1,#11.,,#IOSB,,<#MSG,#MSGL,#40>
+	EXIT$S
+	.PSECT	$PDATA,RO,D,LCL,REL,CON
+MSG:	.ASCII	<15><12>/SEH fatal: code /
+DIG:	.ASCII	/0/
+MSGL	=	.-MSG
+	.EVEN
+	.PSECT	$IDATA,RW,D,LCL,REL,CON
+IOSB:	.BLKW	2
+	.END

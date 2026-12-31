@@ -1,0 +1,73 @@
+	.TITLE	RSXRES
+	.IDENT	/V1.0/
+;
+; The BQTCP/IP name resolver (IPLIB: H2IPP, IP2H) for C++ (rsx/resolver.h).  Link IPLIB.OLB behind GCC.OLB: only a task that uses
+; the Resolver pulls this module, and with it the two routines.  The resolver talks to its ACP through the LUN and event flag in the
+; words RESLUN and RESEFN (manual 9.2.1); the Resolver class gives it the ones it leased from the pools, so the module defines
+; both words (IPLIB's own modules, which would default them to .USLU2 and flag 1, are then not pulled).
+;
+; The C side is the GCC ABI (arguments from 2(SP), the caller pops them, the result in R0, R2-R5 preserved):
+;   int rsx_hi(lun, efn, name, len, out)          H2IPP: NAME is LEN bytes (it ends at a colon, which starts a port); OUT is six bytes,
+;                                                 the address and the port word (left alone when the name has none).  0 or 1 (carry)
+;   int rsx_ih(lun, efn, buf, size, ip, flags)    IP2H: BUF is SIZE bytes; IP is four bytes and, with Q.PORT, the port word after them;
+;                                                 FLAGS the manual's Q.xxx bits.  The length written, or -1 (carry)
+;
+	.ENABL	LC
+	.GLOBL	RSX.HI,RSX.IH,RESLUN,RESEFN,H2IPP,IP2H
+
+	.PSECT	$READW,RW,D,GBL,REL,CON
+RESLUN::	.WORD	0
+RESEFN::	.WORD	0
+
+	.PSECT	$CODEI,RO,I,LCL,REL,CON
+
+; rsx_hi: lun 2(SP), efn 4, name 6, len 10, out 12
+RSX.HI::
+	MOV	R5,-(SP)
+	MOV	R4,-(SP)
+	MOV	R3,-(SP)
+	MOV	R2,-(SP)
+	MOV	12(SP),RESLUN
+	MOV	14(SP),RESEFN
+	MOV	16(SP),-(SP)		; the descriptor: the length, then the address of the name
+	MOV	22(SP),-(SP)		; (SP) = length, 2(SP) = name; the arguments are 4 bytes further away
+	MOV	SP,R0
+	MOV	26(SP),R1
+	JSR	PC,H2IPP
+	BCS	10$
+	CLR	R0
+	BR	20$
+10$:	MOV	#1,R0
+20$:	CMP	(SP)+,(SP)+
+	MOV	(SP)+,R2
+	MOV	(SP)+,R3
+	MOV	(SP)+,R4
+	MOV	(SP)+,R5
+	RTS	PC
+
+; rsx_ih: lun 2(SP), efn 4, buf 6, size 10, ip 12, flags 14
+RSX.IH::
+	MOV	R5,-(SP)
+	MOV	R4,-(SP)
+	MOV	R3,-(SP)
+	MOV	R2,-(SP)
+	MOV	12(SP),RESLUN
+	MOV	14(SP),RESEFN
+	MOV	16(SP),-(SP)		; the descriptor: the size of the buffer, then its address
+	MOV	22(SP),-(SP)
+	MOV	SP,R0
+	MOV	26(SP),R1
+	MOV	30(SP),R2
+	JSR	PC,IP2H
+	BCS	10$
+	MOV	R2,R0			; the length written
+	BR	20$
+10$:	MOV	#-1,R0
+20$:	CMP	(SP)+,(SP)+
+	MOV	(SP)+,R2
+	MOV	(SP)+,R3
+	MOV	(SP)+,R4
+	MOV	(SP)+,R5
+	RTS	PC
+
+	.END
