@@ -2,7 +2,7 @@
 """needs_fixtures.py [--require PATH]... -- COMMAND...: run COMMAND once the target's own test inputs are in place, else report a skip (exit status 77).
 
 The inputs are system libraries, symbol tables and maps of a real system (not in git).  A tree where tools/fixture_libs.py exists restores them
-from the user's tools/system or $DEC_OCR_EXTRACTED; if any stays missing the test is skipped.
+from the user's tools/system or $EXTERNAL_TEST_FIXTURES; if any stays missing the test is skipped.
 """
 import os
 import subprocess
@@ -31,6 +31,6 @@ if fixture_libs is None:
 left = fixture_libs.fill_quietly()
 if left:
     print("SKIP: %d of the target's own test files are not available (tools/system or "
-          "$DEC_OCR_EXTRACTED): %s" % (len(left), ", ".join(os.path.basename(p) for p in left[:4])))
+          "$EXTERNAL_TEST_FIXTURES): %s" % (len(left), ", ".join(os.path.basename(p) for p in left[:4])))
     sys.exit(77)
 sys.exit(subprocess.call(args))

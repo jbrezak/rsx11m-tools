@@ -1,5 +1,5 @@
 """Restore, before collection, the test inputs that are the target's own files (tools/fixture-libs.json): not in git, copied by hash
-from the user's tools/system or $DEC_OCR_EXTRACTED.  A test module that needs them skips when they stay missing."""
+from the user's tools/system or $EXTERNAL_TEST_FIXTURES.  A test module that needs them skips when they stay missing."""
 import os
 import sys
 

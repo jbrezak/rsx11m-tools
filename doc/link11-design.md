@@ -162,7 +162,7 @@ What was established while building each part, with the oracle source or manual 
 
 ### Object files in record form
 
-- The block copies in the RSX11M system files (`DEC_OCR_EXTRACTED`) are the true record form. `link11` now reads such
+- The block copies in the RSX11M system files (`EXTERNAL_TEST_FIXTURES`) are the true record form. `link11` now reads such
   object files (`olb_record_file_to_object`): all 33 `.obj` there convert to well-formed formatted binary.
 - All 168 native `.olb` files there open and every module and entry point resolves (swept once; the
   five fixture libraries are in the unit tests).

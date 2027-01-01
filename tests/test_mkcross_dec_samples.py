@@ -1,6 +1,6 @@
 """mkcross builds the DEC C samples (BQT IPC, EMACS skeleton) on DEC C's run-time (gcc.dec).
 
-Needs the GCC build (RSXCC_GCC), the RSX11M system files (DEC_OCR_EXTRACTED), link11 and the target's libraries; skipped without them.  The tasks are
+Needs the GCC build (RSXCC_GCC), the RSX11M system files (EXTERNAL_TEST_FIXTURES), link11 and the target's libraries; skipped without them.  The tasks are
 the ones tests/gcc/build.sh makes by hand (they were compared byte for byte when this was written)."""
 import glob
 import json
@@ -13,7 +13,7 @@ import pytest
 
 TOOLS = os.path.join(os.path.dirname(__file__), '..', 'tools')
 ROOT = os.environ.get('RSX_ROOT', '')      # a build root with tools/gcc-pdp11 and system/current (skips when unset)
-CATALOG = os.environ.get('DEC_OCR_EXTRACTED', '')   # the extracted RSX11M system files
+CATALOG = os.environ.get('EXTERNAL_TEST_FIXTURES', '')   # the extracted RSX11M system files
 GCC = os.environ.get('RSXCC_GCC') or os.path.join(ROOT, 'tools', 'gcc-pdp11', 'obj', 'gcc')
 OLB = os.environ.get('RSX_OLB') or os.path.join(ROOT, 'system', 'current', 'olb')
 BQT = os.environ.get('BQT_SRC') or os.path.join(CATALOG, 'ipc')

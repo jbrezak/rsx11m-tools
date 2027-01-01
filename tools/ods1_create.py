@@ -484,10 +484,15 @@ def make_file_header(fid: int, name: str, ext: str, version: int,
     hdr[mb + 6] = 1                                # M.CTSZ = 1
     hdr[mb + 7] = 3                                # M.LBSZ = 3
     rp = bytearray()
-    for lbn, cnt in retrieval:
-        rp.append((lbn >> 16) & 0xFF)              # LBN bits 23:16
-        rp.append((cnt - 1)   & 0xFF)              # count-1
-        rp += struct.pack("<H", lbn & 0xFFFF)      # LBN bits 15:0
+    for run_lbn, run_cnt in retrieval:
+        # the count field is one byte (count-1): a longer run is split into pointers of at most 256 blocks
+        while run_cnt > 0:
+            lbn, cnt = run_lbn, min(run_cnt, 256)
+            rp.append((lbn >> 16) & 0xFF)          # LBN bits 23:16
+            rp.append((cnt - 1)   & 0xFF)          # count-1
+            rp += struct.pack("<H", lbn & 0xFFFF)  # LBN bits 15:0
+            run_lbn += cnt
+            run_cnt -= cnt
     words_used = (len(rp) + 1) // 2
     max_words  = (BLOCK - (mb + 10) - 2) // 2     # = 204
     hdr[mb + 8] = words_used & 0xFF

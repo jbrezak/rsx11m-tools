@@ -144,7 +144,7 @@ def main() -> None:
                     default="",
                     help="Tree to compare against the legacy extension heuristic")
     ap.add_argument("--extracted-root",
-                    default=os.environ.get("DEC_OCR_EXTRACTED", ""),
+                    default=os.environ.get("EXTERNAL_TEST_FIXTURES", ""),
                     help="Extracted tree to compare against catalog.db")
     ap.add_argument("--catalog-db",
                     default="catalog.db",

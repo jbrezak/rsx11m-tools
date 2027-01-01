@@ -6,7 +6,7 @@ writes manifest.json (SHA-256, sizes, native command line, parsed map fields). E
   python3 -I tools/make_fixture_manifest.py --artifacts ~/net/target.lb/crypto --task TESTMD5 \\
       --dest fixtures/rsx11m/testmd5 --source-repo PATH/TO/PROJECT \\
       --extra BQTLIB.OLB=~/Source/rsx11m-tools/olb/bqtlib.olb \\
-      --extra ODT.OBJ="$DEC_OCR_EXTRACTED/001001/odt.obj;2"
+      --extra ODT.OBJ="$EXTERNAL_TEST_FIXTURES/001001/odt.obj;2"
 """
 import argparse, hashlib, json, os, re, shutil, subprocess, sys
 

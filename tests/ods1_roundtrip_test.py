@@ -43,7 +43,7 @@ def _build_and_extract(src: Path, out_dsk: Path, dest: Path, raw_mode: bool) -> 
 
 def main() -> None:
     # a text file of the RSX11M system files when there is one, else a generated one
-    sample_src = Path(os.environ.get("DEC_OCR_EXTRACTED", "/nonexistent")) / "ftp" / "file.mac;294"
+    sample_src = Path(os.environ.get("EXTERNAL_TEST_FIXTURES", "/nonexistent")) / "ftp" / "file.mac;294"
     sample_bytes = sample_src.read_bytes() if sample_src.is_file() else b"".join(
         b"        .WORD   %d\n" % i for i in range(400))
 
@@ -60,6 +60,9 @@ def main() -> None:
         (ftp / "mixed.mac").write_bytes(mixed_source)
         (ftp / "sample.mac").write_bytes(sample_bytes)
         (ftp / "blob.obj").write_bytes(binary_source)
+        # more than 256 blocks: a format-1 retrieval pointer counts at most 256, so it needs two
+        big_source = bytes((i * 7 + i // 512) & 0xFF for i in range(300 * 512))
+        (ftp / "big.obj").write_bytes(big_source)
 
         normal_dsk = base / "normal.dsk"
         normal_out = base / "normal_out"
@@ -116,6 +119,10 @@ def main() -> None:
         _assert(normal_mix == mixed_expected, "mixed endings should normalize to LF")
         _assert(normal_sample == sample_bytes, "sample.mac should round-trip without loss")
         _assert(normal_blob == binary_source, "binary file should round-trip without loss")
+        _assert((normal_out / "ftp" / "big.obj;1").read_bytes() == big_source,
+                "a file of more than 256 blocks should round-trip without loss")
+        _assert(len(hdrs["big.obj;1"].retrieval) >= 2,
+                "a run of more than 256 blocks should be split into several retrieval pointers")
 
         raw_dsk = base / "raw.dsk"
         raw_out = base / "raw_out"
@@ -135,6 +142,8 @@ def main() -> None:
                 "--raw should preserve sample.mac bytes exactly")
         _assert((raw_out / "ftp" / "blob.obj;1").read_bytes() == binary_source,
                 "--raw should preserve binary bytes exactly")
+        _assert((raw_out / "ftp" / "big.obj;1").read_bytes() == big_source,
+                "--raw should preserve a file of more than 256 blocks")
 
         _ = raw_disk, raw_hb, disk, hb  # keep locals referenced for clarity
 

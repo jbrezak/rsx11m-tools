@@ -17,7 +17,7 @@ import os
 ROOT = os.path.expanduser("~")
 
 TOOLS = ROOT + "/Source/rsx11m-tools"
-CATALOG = os.path.dirname(os.environ.get("DEC_OCR_EXTRACTED", ROOT + "/ocr-catalogue/extracted"))
+CATALOG = os.path.dirname(os.environ.get("EXTERNAL_TEST_FIXTURES", ROOT + "/ocr-catalogue/extracted"))
 LIBSRC = CATALOG + "/extracted.rsxv32/042010"
 
 # label -> (path, sha256, bytes).  Verified 2026-12-19.

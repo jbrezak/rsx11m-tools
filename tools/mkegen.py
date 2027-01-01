@@ -14,6 +14,9 @@ MKE_MAX_PHYSICAL_LINE_LENGTH = 72
 # '@' / '^Z' pattern instead.
 RSX_COMMAND_LINE_MAX_LENGTH = 80
 
+# --no-listing: MAC writes only the object file (a listing per module does not fit a small disk).
+NO_LISTING = False
+
 
 @dataclass
 class Rule:
@@ -339,11 +342,14 @@ def generate_mac_command_line(
     lib_parts = [l if l.endswith("/ML") else f"{l}/ML" for l in normalized_libs]
     all_inputs = lib_parts + [i.upper() for i in additional_inputs] + [s.upper() for s in sources]
     input_str = ",".join(all_inputs)
-    single_line = f"mac {output_name},{output_name}={input_str}{flags_str}"
+    out_spec = output_name if NO_LISTING else f"{output_name},{output_name}"
+    single_line = f"mac {out_spec}={input_str}{flags_str}"
     if len(single_line) <= RSX_COMMAND_LINE_MAX_LENGTH:
         return single_line
 
     tokens = [output_name, f"{output_name}={all_inputs[0]}"] + all_inputs[1:]
+    if NO_LISTING:
+        tokens = [f"{output_name}={all_inputs[0]}"] + all_inputs[1:]
     tokens[-1] = f"{tokens[-1]}{flags_str}"
     arg_lines = wrap_indirect_command_args(tokens)
     return "\n".join(["mac @"] + arg_lines + ["^Z"])
@@ -551,7 +557,7 @@ def generate_mke_from_model(model: dict, config_name: Optional[str] = None, work
             else:
                 compile_cmd = f"BP2 $./{bp2_flags}" if bp2_flags else f"BP2 {source_name}"
         elif ext == ".C":
-            compile_cmd = f"CC {source_name}"
+            compile_cmd = f"CCC {source_name}"  # DEC PDP-11 C under MCR
         elif ext in {".F", ".FOR", ".F77"}:
             compile_cmd = f"FOR {source_name}"
         else:
@@ -588,12 +594,22 @@ def generate_mke_from_model(model: dict, config_name: Optional[str] = None, work
         parsed_sources = parse_sources(target.get("sources"))
         target_objects: List[str] = []
         target_include_deps = normalize_include_deps(target.get("includeFiles"))
+        # A macro library built by a target this one depends on has to exist before its
+        # sources are assembled (they name it with .LIBRARY).
+        dep_macro_libraries: List[str] = []
+        for dep_name in (target.get("dependsOn") or []):
+            dep_target = target_map.get(str(dep_name).strip().lower())
+            for library in ((dep_target or {}).get("libraries") or []):
+                if (library.get("type") or "").lower() == "mlb":
+                    dep_macro_libraries.append(library_output_artifact(dep_target, library))
+                    target_include_deps = dedupe(target_include_deps + [library_output_artifact(dep_target, library)])
 
         for source, source_cfg in parsed_sources:
             object_base = target.get("name") if len(parsed_sources) == 1 and ttype in {"task", "common"} else None
             target_objects.append(add_object_rule(target, source, source_cfg, object_base, target_include_deps))
 
         nested_library_outputs: List[str] = []
+        own_macro_libraries: List[str] = []   # macro libraries of this target the library sources may name with .LIBRARY
         for library in (target.get("libraries") or []):
             artifact = library_output_artifact(target, library)
             nested_library_outputs.append(artifact)
@@ -604,9 +620,10 @@ def generate_mke_from_model(model: dict, config_name: Optional[str] = None, work
                 source_names = [to_source_name(source) for source in (library.get("sources") or [])]
                 commands = [f"LBR {artifact}/CR::::MAC"] + [f"LBR {artifact}/RP={s}" for s in source_names]
                 append_rule(artifact, lib_dependency_outputs + source_names, commands)
+                own_macro_libraries.append(artifact)
             else:
                 library_objects: List[str] = []
-                inc_deps = normalize_include_deps(library.get("includeFiles"))
+                inc_deps = dedupe(normalize_include_deps(library.get("includeFiles")) + dep_macro_libraries + own_macro_libraries)
                 for source in (library.get("sources") or []):
                     library_objects.append(add_object_rule(target, source, {}, None, inc_deps))
                 commands = [f"LBR {artifact}/CR"] + [f"LBR {artifact}/RP={rsx_basename(obj).upper()}" for obj in library_objects]
@@ -803,6 +820,8 @@ def parse_args() -> argparse.Namespace:
         help="Output root for per-remoteRoot directories (writes <outputRoot>/<remoteRootName>/makefile)",
     )
     parser.add_argument("--stdout", action="store_true", help="Write makefile to stdout")
+    parser.add_argument("--no-listing", action="store_true",
+                        help="MAC writes object files only, no listing per module")
     parser.add_argument(
         "--target", "--targets", action="append", default=[], metavar="NAME",
         help="Only NAME and what it depends on, written to NAME.mke "
@@ -813,6 +832,8 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
+    global NO_LISTING
+    NO_LISTING = args.no_listing
     model_path = Path(args.model)
     if not model_path.exists():
         print(f"error: model file not found: {model_path}")

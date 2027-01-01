@@ -69,7 +69,7 @@ ensure tool resolution selects the intended implementation before testing.
 
 ### Independent reference sources
 
-The local oracle is the RSX11M system files (`DEC_OCR_EXTRACTED`).
+The local oracle is the RSX11M system files (`EXTERNAL_TEST_FIXTURES`).
 
 - `extracted.rsxv32/042010/` (UIC [42,10]): 28 original DEC Librarian source
   modules, generally .MAC;1. In particular:

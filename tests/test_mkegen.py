@@ -85,3 +85,45 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+def test_library_sources_wait_for_a_macro_library_of_the_same_target() -> None:
+    # the sources of an object library name the macro library with .LIBRARY
+    model = {
+        "targets": [
+            {
+                "name": "lib",
+                "type": "olb",
+                "libraries": [
+                    {"name": "LIBDEF", "type": "mlb", "output": "LIB.MLB", "sources": ["src/def.mac"]},
+                    {"name": "lib", "type": "olb", "output": "LIB.OLB", "sources": ["src/one.mac"]},
+                ],
+            }
+        ]
+    }
+
+    content, _, _ = generate_mke_from_model(model, config_name="DBG")
+
+    assert "ONE.OBJ: ONE.MAC LIB.MLB" in content.upper()
+
+
+def test_library_sources_wait_for_a_macro_library_of_a_dependency() -> None:
+    model = {
+        "targets": [
+            {
+                "name": "defs",
+                "type": "olb",
+                "libraries": [{"name": "DEFS", "type": "mlb", "output": "DEFS.MLB", "sources": ["src/def.mac"]}],
+            },
+            {
+                "name": "lib",
+                "type": "olb",
+                "dependsOn": ["defs"],
+                "libraries": [{"name": "lib", "type": "olb", "output": "LIB.OLB", "sources": ["src/one.mac"]}],
+            },
+        ]
+    }
+
+    content, _, _ = generate_mke_from_model(model, config_name="DBG")
+
+    assert "ONE.OBJ: ONE.MAC DEFS.MLB" in content.upper()

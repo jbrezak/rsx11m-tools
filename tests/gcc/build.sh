@@ -518,7 +518,7 @@ TKB
     LB=$sysdir/olb GCC=gcc.olb "$bin/link11" --tkb $1.tkb
     put $1.tsk
 }
-bqt=${BQT_SRC:-${DEC_OCR_EXTRACTED:-/nonexistent}/ipc}
+bqt=${BQT_SRC:-${EXTERNAL_TEST_FIXTURES:-/nonexistent}/ipc}
 if [ -d "$bqt" ]; then
     for t in test7 test8 testif testc; do
         f=$(ls "$bqt"/$t.c\;* 2>/dev/null | sort -t';' -k2 -n | tail -1)
@@ -527,6 +527,8 @@ if [ -d "$bqt" ]; then
         decc "$t.c" -o "$t.obj"
         dectkb $t "$(echo $t | tr a-z A-Z).OBJ" "LB:[1,1]IPC.OLB/LB,LB:[1,1]IPLIB.OLB/LB,LB:[1,1]CEISRSX.OLB/LB"
     done
+else
+    echo "WARNING: BQT IPC fixtures missing ($bqt): test7, test8, testif, testc are not built (set EXTERNAL_TEST_FIXTURES or BQT_SRC); tests bqt_* will fail" >&2
 fi
 
 # C4: DEC C's malloc/free (CEISRSX C$MLLC/C$FREE) as the heap: under DEC's start-up (decmal1), and under the GCC start-up (decmal2), where the
@@ -556,13 +558,15 @@ decc "$here/eofq.c" -o eofq.obj
 dectkb eofq EOFQ.OBJ "LB:[1,1]CEISRSX.OLB/LB:\$PFCXF,LB:[1,1]CEISRSX.OLB/LB,LB:[1,1]SYSLIB.OLB/LB"
 
 # EMACS skeleton (Johnny Billquist's ema directory, from the same catalog)
-ema=${EMA_SRC:-${DEC_OCR_EXTRACTED:-/nonexistent}.mim/ema}
+ema=${EMA_SRC:-${EXTERNAL_TEST_FIXTURES:-/nonexistent}.mim/ema}
 if [ -f "$ema/EMACS.C" ]; then
     mkdir -p $ed
     for f in EMACS FILE BUF MEM; do cp "$ema/$f.C" "$ed/$(echo $f | tr A-Z a-z).c"; done
     for f in BUF FILE MEM; do cp "$ema/$f.H" "$ed/$(echo $f | tr A-Z a-z).h"; done
     for f in emacs file buf mem; do decc -I $ed "$ed/$f.c" -o "ema_$f.obj"; done
     dectkb emacs "EMA_EMACS.OBJ,EMA_FILE.OBJ,EMA_BUF.OBJ,EMA_MEM.OBJ" "LB:[1,1]CEISRSX.OLB/LB"
+else
+    echo "WARNING: EMACS fixtures missing ($ema/EMACS.C): emacs is not built (set EXTERNAL_TEST_FIXTURES or EMA_SRC); test ema_args will fail" >&2
 fi
 
 # X11 window (stackpp /X11): the MACRO-11 shim on X11LIB/XWLIB and its probe.  Needs the X11 libraries built (X11_BUILD)
